@@ -136,7 +136,7 @@ A QA engineer uses the existing Streamlit app to ingest documents, search them, 
 **Chat and grounding**
 
 - **FR-016**: Chat answers MUST be based only on retrieved pieces.
-- **FR-017**: When no retrieved piece is relevant enough, the assistant MUST say the knowledge base does not contain the answer and MUST NOT answer from general knowledge.
+- **FR-017**: When no retrieved piece is relevant enough, the assistant MUST say the knowledge base does not contain the answer and MUST NOT answer from general knowledge. Relevance is decided in two steps (amended 2026-12-11, see plan.md "Abstention and relevance"): a low absolute floor (0.20) removes pieces with no meaningful similarity and skips the model entirely when nothing passes; for the pieces that pass, a strict grounding instruction makes the model abstain when the retrieved text does not answer the question. SC-005 measures this behaviour.
 - **FR-018**: Every grounded answer MUST list the sources it used.
 - **FR-019**: Chat MUST accept prior conversation turns supplied by the client. The system does not store conversations in this version.
 - **FR-020**: Chat MUST use only the single approved chat model. Users MUST NOT be able to select another model.

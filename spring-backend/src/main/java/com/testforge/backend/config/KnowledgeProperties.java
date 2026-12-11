@@ -18,7 +18,7 @@ public record KnowledgeProperties(
         @DefaultValue("10485760") long maxDocumentBytes,
         @DefaultValue("5") int defaultTopK,
         @DefaultValue("20") int maxTopK,
-        @DefaultValue("0.55") double similarityThreshold,
+        @DefaultValue("0.20") double similarityFloor,
         Map<String, ChunkProfile> profiles) {
 
     public KnowledgeProperties {
@@ -27,6 +27,9 @@ public record KnowledgeProperties(
         }
         if (defaultTopK < 1 || maxTopK < defaultTopK || maxTopK > 20) {
             throw new IllegalArgumentException("testforge.knowledge top-K must satisfy 1 <= default <= max <= 20 (FR-013)");
+        }
+        if (similarityFloor < 0.0 || similarityFloor > 1.0) {
+            throw new IllegalArgumentException("testforge.knowledge.similarity-floor must be between 0 and 1");
         }
         if (profiles == null || !profiles.containsKey("primary") || !profiles.containsKey("fallback")) {
             throw new IllegalArgumentException("testforge.knowledge.profiles must define 'primary' and 'fallback'");

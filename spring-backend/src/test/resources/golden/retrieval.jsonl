@@ -1,0 +1,30 @@
+{"question": "How many failed sign-in attempts lock an account?", "expectedSource": "login-spec.md"}
+{"question": "When does an idle session end?", "expectedSource": "login-spec.md"}
+{"question": "How long does Remember me keep someone signed in?", "expectedSource": "login-spec.md"}
+{"question": "What message appears after an incorrect password is entered at sign in?", "expectedSource": "login-spec.md"}
+{"question": "What extra step follows a correct password for users with two-factor authentication?", "expectedSource": "login-spec.md"}
+{"question": "How long is a password reset link valid?", "expectedSource": "password-reset-spec.md"}
+{"question": "Can a reset link be opened a second time?", "expectedSource": "password-reset-spec.md"}
+{"question": "What rules apply to a new password chosen during a reset?", "expectedSource": "password-reset-spec.md"}
+{"question": "Does the forgot password response reveal whether an email is registered?", "expectedSource": "password-reset-spec.md"}
+{"question": "What happens to other signed-in sessions after a password is reset?", "expectedSource": "password-reset-spec.md"}
+{"question": "What quantity range can a shopper choose in the cart?", "expectedSource": "cart-spec.md"}
+{"question": "What happens when the same product is added to the cart twice?", "expectedSource": "cart-spec.md"}
+{"question": "How long are guest carts kept?", "expectedSource": "cart-spec.md"}
+{"question": "What happens to a cart item that goes out of stock?", "expectedSource": "cart-spec.md"}
+{"question": "When is shipping cost recalculated in the cart?", "expectedSource": "cart-spec.md"}
+{"question": "Which payment methods are accepted at checkout?", "expectedSource": "checkout-spec.md"}
+{"question": "How long does standard shipping take?", "expectedSource": "checkout-spec.md"}
+{"question": "Until what time of day can an order use express shipping?", "expectedSource": "checkout-spec.md"}
+{"question": "When is the customer's card charged?", "expectedSource": "checkout-spec.md"}
+{"question": "What does the shopper see when the card is declined?", "expectedSource": "checkout-spec.md"}
+{"question": "What is the maximum page size when listing orders?", "expectedSource": "orders-api.md"}
+{"question": "Which order statuses exist?", "expectedSource": "orders-api.md"}
+{"question": "In which order status can an order still be cancelled through the API?", "expectedSource": "orders-api.md"}
+{"question": "What response comes back when the bearer token is missing or invalid?", "expectedSource": "orders-api.md"}
+{"question": "In what unit are order totals expressed?", "expectedSource": "orders-api.md"}
+{"question": "How many products can one wishlist hold?", "expectedSource": "wishlist-spec.md"}
+{"question": "What happens when a product already on the wishlist is saved again?", "expectedSource": "wishlist-spec.md"}
+{"question": "How can a wishlist be shared with someone else?", "expectedSource": "wishlist-spec.md"}
+{"question": "How often is a price-drop email sent for a product?", "expectedSource": "wishlist-spec.md"}
+{"question": "How does moving a wishlist item into the cart work?", "expectedSource": "wishlist-spec.md"}

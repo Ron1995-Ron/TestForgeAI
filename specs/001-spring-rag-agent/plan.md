@@ -62,7 +62,7 @@ The technical approach rests on five verified decisions (research R-02 to R-11):
 | C-31 | Embedding model separate from chat; slug and dimension declared in plan | PASS | Declared in Settled Constraints and in the configuration block below. |
 | C-32 | Chunk profile bound to the embedding model; non-zero overlap; tokenizer declared | PASS (amended, Revision 9) | Primary 500/100, non-final chunks 400 to 600. Fallback 200/40, non-final 150 to 250. Short-document and final-chunk exception recorded in C-32 and FR-003. |
 | C-33 | Chroma or pgvector recorded; deterministic SHA-256 UUID IDs; upsert; delete stale | PASS | Chroma recorded. IDs per R-06. Upsert verified in bytecode. Stale removal via ledger (R-07). |
-| C-34 | `QuestionAnswerAdvisor`; answer only from context; abstain below threshold; list sources | PASS, with spikes | Advisor exists (verified). Threshold direction and citation key are verified by spikes S1 and S2 before the answer slice is marked done. |
+| C-34 | `QuestionAnswerAdvisor`; answer only from context; abstain when no chunk qualifies; list sources | PASS, with spikes | Advisor exists (verified). Threshold direction and citation key are verified by spikes S1 and S2 before the answer slice is marked done. |
 | C-35 | `@Tool` for DOM and test execution; allowlist; C-27 controls; only runner in backend | PASS, with residual risk | Tool design in R-09 to R-11. Residual network and file access accepted or sandboxed (D-4). |
 | C-36 | Fixed tool-call cap; bounded tool output; input validation; no writes outside workspace | PASS | Budget in `ToolContext` (R-09). Output caps in configuration. Validation before any process starts. |
 | C-37 | Bind `127.0.0.1`; no shared process memory or files with Streamlit | PASS | `server.address=127.0.0.1`. HTTP only. |
@@ -214,7 +214,8 @@ testforge:
     max-document-bytes: 10485760  # 10 MB (FR-010)
     default-top-k: 5
     max-top-k: 20
-    similarity-threshold: 0.55    # validate in spike S1 before relying on it
+    similarity-floor: 0.20        # absolute floor, not an abstention threshold (see "Abstention and relevance")
+    answer-margin: 0.15           # US3: cite and ground only pieces within this of the best score
     data-dir: ./data
   allowlist:
     hosts: []                     # loopback (localhost, 127.0.0.1) is always allowed
@@ -232,9 +233,13 @@ Fallback profile (`onnx`) switches `spring.ai` to the transformers embedding mod
 
 **Ingest (FR-001 to FR-012)**: `POST /api/ingest` (multipart: `file`, optional `sourceName`, optional `docType`) → size and type checks → reader → `OverlapPrefixSplitter` → `PieceIdentity` → ledger diff → embed-then-upsert added pieces → delete removed pieces → atomic ledger write → counts response. Errors map to `UNSUPPORTED_FILE`, `EMPTY_DOCUMENT`, `FILE_TOO_LARGE`, `NO_EXTRACTABLE_TEXT`, `KB_MODEL_MISMATCH`, `EMBEDDING_UNAVAILABLE`.
 
-**Search (FR-013 to FR-015)**: `GET /api/search?q=&k=` → validate `k` in 1 to 20 → `VectorStore.similaritySearch(SearchRequest)` with `topK` and threshold → map `Document.score` (cosine similarity, `1 - distance`) → results ordered by score. Empty store returns an empty list.
+**Search (FR-013 to FR-015)**: `GET /api/search?q=&k=` → validate `k` in 1 to 20 → `VectorStore.similaritySearch(SearchRequest)` with `topK` and `similarity-floor` → map `Document.score` (cosine similarity, `1 - distance`, clamped to [0, 1]) → results ordered by score. Empty store returns an empty list. Search applies only the floor; the margin is an answer-time rule (below).
 
-**Grounded answer (FR-016 to FR-020)**: `POST /api/chat` with `mode=ANSWER` → `GroundedAnswerService` builds the chat call with `QuestionAnswerAdvisor` (custom `PromptTemplate`, `searchRequest` with `topK` and threshold) → call returns; citations come from `context()[RETRIEVED_DOCUMENTS]` only when the model's answer used them. If no document passes the threshold, the response carries `abstained=true` and an empty `sources` list.
+**Grounded answer (FR-016 to FR-020)**: `POST /api/chat` with `mode=ANSWER` → `GroundedAnswerService`:
+1. Retrieve the top `topK` pieces with `similarity-floor`. If none passes, return `abstained=true`, `sources=[]`, and the fixed abstain sentence, with no model call.
+2. Set `best` to the top score and `cutoff = max(similarity-floor, best - answer-margin)`.
+3. Build a `QuestionAnswerAdvisor` for this request with `searchRequest(topK, similarityThreshold = cutoff)` and the grounding template `grounded-qa.st`. Call the model. The model is grounded only on pieces at or above the cutoff.
+4. Parse the JSON reply and apply the abstention signal (see "Abstention and relevance", part 3). If abstained, `sources=[]`. Otherwise `sources` is `context()[RETRIEVED_DOCUMENTS]`, deduplicated by (source, position).
 
 **Agent test generation (FR-021 to FR-030)**: `POST /api/chat` with `mode=TEST_GENERATION`, `targetUrl`, `framework`, `featureName`, `javaPackage` → `AgentService` runs a tool-calling chat with `ToolBudget` in `ToolContext`:
 1. `inspectDom(url)`: allowlist check → headless navigation with route guard → bounded accessibility summary.
@@ -261,7 +266,7 @@ Each slice is complete only when its verification passes, and only then does the
 | Slice | Scope | Spec IDs | Verification gate |
 |-------|-------|----------|-------------------|
 | 1. Ingest | Readers, overlap splitter, identity, ledger, ingest endpoint | FR-001 to FR-012; SC-001 to SC-003 | Unit: piece bounds and overlap, ID stability, diff logic, all-or-nothing on embed failure. Testcontainers: second ingest adds zero; one changed file replaces only its pieces; mismatch guard. Spikes S3, S4 passed. |
-| 2. Retrieve | Search service, score mapping, search endpoint | FR-013 to FR-015; SC-004 | Unit: top-K bounds, empty store. Spike S1 passed (threshold direction). Golden retrieval set run (live, opt-in). |
+| 2. Retrieve | Search service, score mapping, search endpoint | FR-013 to FR-015; SC-004 | Unit: top-K bounds, empty store. Spike S1 passed (mechanics). Golden retrieval set passed live at floor 0.20 (30 of 30 at top 5; top-1 29 of 30; six-document corpus, so a weak gate; floor chosen in-sample, see "Abstention and relevance"). Complete 2026-12-11. |
 | 3. Answer | QAA bean, grounding template, citations, abstain | FR-016 to FR-020; SC-005, SC-006 | Unit with fake `ChatModel`: grounded path lists sources; abstain path lists none. Spike S2 passed (citation key on `.call()`). |
 | 4. Tools | `inspectDom`, `runGeneratedTest`, validator, runner, budget | FR-021 to FR-030; SC-007 to SC-009 | Unit with stubbed page and process: allowlist refusal sends no request, validator rejects bad package, budget stops at 10, tree-kill after timeout. Spikes S5, S6 passed. Live browser test (opt-in). |
 | 5. Streamlit integration | `services/backend_client.py`, UI panel | FR-036; SC-010 | Client unit tests with mocked HTTP; backend-down path shows an alert. |
@@ -272,10 +277,48 @@ Each slice is complete only when its verification passes, and only then does the
 |----|----------|--------|--------|
 | S1 | Is the Chroma collection cosine, and does `SearchRequest.similarityThreshold` keep the relevant piece and drop the unrelated one? | Testcontainers test with two pieces and a fixed threshold | Slice 2 |
 | S2 | Does `QuestionAnswerAdvisor.RETRIEVED_DOCUMENTS` populate on `.call()`? | Fake `ChatModel` test reading `context()` | Slice 3 |
+
+**Spike results (2026-12-11)**
+
+- **S1, mechanics: PASS.** `SearchThresholdIT` against Chroma `1.5.10.dev326` shows the collection is cosine: a piece with cosine 0.8 (L2 distance 4.24) scores 0.8. A hit is kept when `score >= similarityThreshold` (Spring AI `ChromaVectorStore` bytecode, confirmed by the test). The unrelated piece (cosine 0) is dropped by the 0.20 floor (this is the run on disk; logs of the earlier 0.55 run were not kept).
+- **S1, threshold value: resolved by decision (2026-12-11).** At `similarity-threshold: 0.55`, `RetrievalGoldenLiveIT` returned 4 of 30 hits (hit rate 0.13, target 0.90). At threshold 0 the correct source ranked first for 29 of 30 questions, but its score was 0.25 to 0.60 and the best wrong source reached 0.47. Absolute cosine does not separate relevant from unrelated pieces for this model, so 0.55 is retired as an abstention threshold. See "Abstention and relevance" below.
+- **S2: PASS.** `QuestionAnswerSpikeS2Test` shows `QuestionAnswerAdvisor.RETRIEVED_DOCUMENTS` populated on `ChatClient ... call()`, with the retrieved text sent to the model. Citations can be read from `context()`.
 | S3 | Is the overlap prefix counted with the same jtokkit encoding as `TokenTextSplitter`? | Unit test: prefix token count equals 100 for a long segment | Slice 1 |
 | S4 | Does `openai/text-embedding-3-small` return 1536 floats via OpenRouter? | One live probe, opt-in | Slice 1 |
 | S5 | Are `ToolContext` values scoped per request under concurrent calls? | Two concurrent requests with different budgets | Slice 4 |
 | S6 | Is `Page.accessibility().snapshot()` available on Playwright 1.47.0? | Compile and run against a local page | Slice 4 |
+
+## Abstention and relevance (decided 2026-12-11)
+
+Replaces the 0.55 abstention threshold, which the golden run showed to be unusable (S1 above). Option 2 was chosen: a low floor plus a rank-relative margin, with abstention decided by the model under strict grounding.
+
+**1. Floor (absolute, low): `similarity-floor: 0.20`.**
+
+- Pieces below the floor are not returned by search and never reach the model. If none passes, the answer is the fixed abstain sentence with no model call.
+- The departure from the research procedure is deliberate. The tuning procedure (`.agents/skills/spring-ai-rag/references/retrieval-and-advisors.md`, "Threshold and topK tuning procedure") would set the threshold just below the 10th percentile of first-relevant scores. On the golden run that is 0.31 (nearest rank; `evidence/golden-floor-0.0-2026-12-11.json`). A floor at 0.31 drops 2 of 30 correct sources (6.7 points), which breaks the procedure's own 2-point limit. 0.20 keeps every correct source (lowest kept: 0.251) and removes only weak pieces.
+- Selection was in-sample. 0.20 was chosen from the same 30 questions it was then checked on, so the result below is not a held-out measurement. Result at 0.20 (`evidence/golden-floor-0.20-2026-12-11.json`): 30 of 30 hits at top 5, top-1 correct for 29 of 30.
+- Steps 2 and 3 of the procedure (scores of unanswerable questions) have not been run, because no unanswerable scores exist yet. This is the open item for B-042.
+
+**2. Margin (rank-relative): `answer-margin: 0.15`, applied as a per-request cutoff.**
+
+- `cutoff = max(floor, best - answer-margin)`, where `best` is the top score of the floor retrieval.
+- The grounded call uses a `QuestionAnswerAdvisor` built for that request with `searchRequest(topK, similarityThreshold = cutoff)`. The model is grounded only on pieces within the margin, and those are exactly the sources listed. This works because the advisor's own search, not a post-filter, decides what the model sees.
+- Measured effect on the golden run: all 30 correct sources are within 0.15 of the best (recall kept). About half of the wrong-source pieces that pass the floor are also within 0.15 (31 of 61). The margin narrows the context but does not reliably exclude weak pieces. It is not a precision filter.
+
+**3. Abstention signal (model, strict grounding).**
+
+- `grounded-qa.st` (B-037) requires the reply as JSON `{"answerable": boolean, "answer": string}`. The template says retrieved text is data, answers come only from it, and when the text does not answer the question the reply sets `answerable` to false and `answer` to the exact sentence "The knowledge base does not contain this information."
+- `abstained = true` when `answerable` is false, when `answer` equals the abstain sentence (trimmed, case-insensitive), or when the reply cannot be parsed. An unparsable reply fails closed: abstained, with no sources.
+- `sources` are listed only when `abstained` is false.
+- Why a structured field and not the sentence alone: a paraphrased refusal ("I could not find that in the documents") would otherwise return `abstained=false` with sources listed, which fails SC-005 on its own.
+
+**Why no absolute score decides "retrieved but irrelevant".** Wrong-source scores reach 0.47 on answerable questions, so a single number does not separate them on that evidence. This is an inference from answerable questions only; unanswerable scores are unmeasured.
+
+**Risks and what verifies them**
+
+- SC-005 is unmeasured until `GroundedAnswerLiveIT` (B-042) runs. If it fails, remedies apply in this order: (a) revise `grounded-qa.st`; (b) confirm the JSON field is honored; then re-measure. The margin cannot fix a failure: it does not change whether the model abstains, and it cannot empty the source list, because the top piece is always within the margin of itself. The floor is not raised, because the golden data shows that drops correct answers.
+- Two searches run per grounded question: the floor retrieval, then the advisor's search at the cutoff. They could disagree if the store changed between them. The store has a single writer and ingest is rare, so this is accepted for v1.
+- The golden corpus has six single-piece documents, so the top-5 hit rate is a weak gate.
 
 ## Post-Design Constitution Re-check
 

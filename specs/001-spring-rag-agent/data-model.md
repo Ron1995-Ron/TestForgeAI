@@ -85,8 +85,8 @@ Ordered by `score` descending. At most `k` results, where `k` is 1 to 20 (FR-013
 | `history` | list of `{role, content}` | Optional. Roles `user` or `assistant` only. Max 20 turns. Not persisted (FR-019). |
 | `mode` | enum | `ANSWER` (default) or `TEST_GENERATION`. |
 | `answer` | string | Model text. Empty only when an error is returned. |
-| `abstained` | boolean | `true` when no retrieved piece passed the threshold (FR-017). |
-| `sources` | list of Citation | Only when the answer used retrieved pieces. Empty when `abstained` (FR-018). |
+| `abstained` | boolean | `true` when no piece reached the `similarity-floor` (no model call), or when the model reply has `answerable=false`, equals the abstain sentence (trimmed, case-insensitive), or cannot be parsed (fail closed). See plan.md "Abstention and relevance" (FR-017). |
+| `sources` | list of Citation | The pieces the model was grounded on (score at or above `best - answer-margin`, floor-passing), deduplicated. Empty when `abstained` (FR-018). |
 
 ### Citation
 

@@ -91,6 +91,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
+        '502':
+          description: The query embedding or vector store call failed (EMBEDDING_UNAVAILABLE). Nothing is returned from the store.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
   /api/chat:
     post:
       summary: Grounded answers (ANSWER) or agentic test generation (TEST_GENERATION)
