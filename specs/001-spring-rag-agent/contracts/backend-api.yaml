@@ -1,0 +1,293 @@
+openapi: 3.1.0
+info:
+  title: TestForge AI Spring RAG and Agent Backend
+  version: 1.0.0
+  description: >
+    HTTP JSON contract between the Streamlit app (services/backend_client.py) and spring-backend.
+    Bound to 127.0.0.1 only (C-37). No authentication in v1 (spec assumption). Responses never
+    contain provider error text, stack traces, document text in logs, or the API key (FR-031, FR-032).
+servers:
+  - url: http://127.0.0.1:8090
+paths:
+  /api/ingest:
+    post:
+      summary: Ingest one document into the knowledge base (FR-001 to FR-012)
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file:
+                  type: string
+                  format: binary
+                  description: Markdown (.md), plain text (.txt), or PDF (.pdf). At most 10 MB.
+                sourceName:
+                  type: string
+                  maxLength: 200
+                  description: Source key. Defaults to the file name. Normalized to lower case, trimmed.
+                docType:
+                  $ref: '#/components/schemas/DocType'
+      responses:
+        '200':
+          description: Ingest result with counts.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IngestResponse'
+        '400':
+          $ref: '#/components/responses/Error'
+        '409':
+          description: Embedding model in configuration differs from the knowledge base (FR-012).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '413':
+          description: Document exceeds the size limit (FR-010).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '502':
+          description: Embedding service unavailable. Nothing was stored (FR-009).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/search:
+    get:
+      summary: Top-K retrieval for debugging and verification (FR-013 to FR-015)
+      parameters:
+        - name: q
+          in: query
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 2000
+        - name: k
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 20
+            default: 5
+      responses:
+        '200':
+          description: Results ordered by score, descending. Empty list when nothing matches.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SearchResponse'
+        '400':
+          $ref: '#/components/responses/Error'
+        '409':
+          description: Knowledge base model mismatch (FR-012).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/chat:
+    post:
+      summary: Grounded answers (ANSWER) or agentic test generation (TEST_GENERATION)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChatRequest'
+      responses:
+        '200':
+          description: Answer, sources or abstention, and (for TEST_GENERATION) generated tests and run result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChatResponse'
+        '400':
+          $ref: '#/components/responses/Error'
+        '403':
+          description: Target host is not on the allowlist (FR-022). No request was sent.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Knowledge base model mismatch (FR-012).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Generated sources failed validation (FR-024, FR-025).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Chat model or key unavailable (FR-032). Other features keep working.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '504':
+          description: Request exceeded the 120 second deadline.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+components:
+  responses:
+    Error:
+      description: Invalid request.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+  schemas:
+    DocType:
+      type: string
+      enum: [QA_SPECIFICATION, ACCEPTANCE_CRITERIA, API_DOCUMENTATION, PAGE_OBJECT_REFERENCE, OTHER]
+      default: OTHER
+    IngestResponse:
+      type: object
+      required: [source, docType, pieceCount, added, unchanged, removed, embeddingModel]
+      properties:
+        source: { type: string }
+        docType: { $ref: '#/components/schemas/DocType' }
+        pieceCount: { type: integer, minimum: 0 }
+        added: { type: integer, minimum: 0 }
+        unchanged: { type: integer, minimum: 0 }
+        removed: { type: integer, minimum: 0 }
+        embeddingModel: { type: string }
+    SearchResponse:
+      type: object
+      required: [query, k, results]
+      properties:
+        query: { type: string }
+        k: { type: integer, minimum: 1, maximum: 20 }
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/SearchResult'
+    SearchResult:
+      type: object
+      required: [pieceId, source, title, position, text, score]
+      properties:
+        pieceId: { type: string, format: uuid }
+        source: { type: string }
+        title: { type: string }
+        position: { type: integer, minimum: 0 }
+        text: { type: string }
+        score: { type: number, minimum: 0, maximum: 1 }
+    ChatRequest:
+      type: object
+      required: [message]
+      properties:
+        message: { type: string, minLength: 1, maxLength: 8000 }
+        history:
+          type: array
+          maxItems: 20
+          items:
+            type: object
+            required: [role, content]
+            properties:
+              role: { type: string, enum: [user, assistant] }
+              content: { type: string, maxLength: 8000 }
+        mode: { type: string, enum: [ANSWER, TEST_GENERATION], default: ANSWER }
+        targetUrl:
+          type: string
+          description: Required for TEST_GENERATION. Must be http or https with a host on the allowlist.
+        framework: { type: string, enum: [JUNIT5, TESTNG], default: JUNIT5 }
+        featureName: { type: string, description: Required for TEST_GENERATION. Converted to PascalCase. }
+        javaPackage: { type: string, default: com.testforge.automation }
+    ChatResponse:
+      type: object
+      required: [mode, answer, abstained, sources, toolCalls]
+      properties:
+        mode: { type: string, enum: [ANSWER, TEST_GENERATION] }
+        answer: { type: string }
+        abstained: { type: boolean }
+        sources:
+          type: array
+          items: { $ref: '#/components/schemas/Citation' }
+        toolCalls:
+          type: array
+          items: { $ref: '#/components/schemas/ToolCallRecord' }
+        generatedTests:
+          $ref: '#/components/schemas/GeneratedTestSet'
+        testRun:
+          $ref: '#/components/schemas/TestRun'
+    Citation:
+      type: object
+      required: [source, title, position, pieceId]
+      properties:
+        source: { type: string }
+        title: { type: string }
+        position: { type: integer, minimum: 0 }
+        pieceId: { type: string, format: uuid }
+    ToolCallRecord:
+      type: object
+      required: [tool, outcome]
+      properties:
+        tool: { type: string, enum: [inspectDom, runGeneratedTest] }
+        argumentsSummary: { type: string, description: Never contains secrets. }
+        outcome: { type: string, enum: [OK, HOST_NOT_ALLOWED, BUDGET_EXHAUSTED, VALIDATION_FAILED, ERROR] }
+    GeneratedTestSet:
+      type: object
+      required: [featureName, framework, javaPackage, pageSource, testSource]
+      properties:
+        featureName: { type: string }
+        framework: { type: string, enum: [JUNIT5, TESTNG] }
+        javaPackage: { type: string }
+        pageSource: { type: string }
+        testSource: { type: string }
+    TestRun:
+      type: object
+      required: [outcome, tests, output, durationMs, workspaceRemoved]
+      properties:
+        outcome: { type: string, enum: [PASSED, FAILED, ERROR, TIMED_OUT, TOOLCHAIN_MISSING] }
+        tests:
+          type: array
+          items:
+            type: object
+            required: [className, name, status, message]
+            properties:
+              className: { type: string }
+              name: { type: string }
+              status: { type: string, enum: [PASS, FAIL, ERROR, SKIPPED] }
+              message: { type: string, maxLength: 2000 }
+        output: { type: string, maxLength: 200000 }
+        durationMs: { type: integer, minimum: 0 }
+        workspaceRemoved: { type: boolean }
+    ErrorResponse:
+      type: object
+      required: [code, message]
+      properties:
+        code:
+          type: string
+          enum:
+            - INVALID_REQUEST
+            - UNSUPPORTED_FILE
+            - EMPTY_DOCUMENT
+            - FILE_TOO_LARGE
+            - NO_EXTRACTABLE_TEXT
+            - KB_MODEL_MISMATCH
+            - EMBEDDING_UNAVAILABLE
+            - HOST_NOT_ALLOWED
+            - VALIDATION_FAILED
+            - KEY_MISSING
+            - MODEL_UNAVAILABLE
+            - RUN_TIMEOUT
+            - TOOLCHAIN_MISSING
+            - INTERNAL_ERROR
+        message:
+          type: string
+          description: Human-readable, safe to show in the Streamlit UI. Never provider text or stack traces.
+        allowedHosts:
+          type: array
+          items: { type: string }
+          description: Present only for HOST_NOT_ALLOWED.

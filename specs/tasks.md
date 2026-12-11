@@ -1,6 +1,6 @@
 # Implementation Tasks — TestForge AI
 
-Status: Approved v1, Revisions 2 to 8. T001 to T005 and T007 to T009 are complete and verified. T006 is complete except for one manual browser check, which needs the user (see T006). Revision 7 (live test execution) and Revision 8 (approved) govern T007 to T009.
+Status: Approved v1, Revisions 2 to 8. All tasks T001 to T009 are complete and verified. The T006 manual browser check was confirmed by the user. Revision 7 (live test execution) and Revision 8 (approved) govern T007 to T009.
 Governed by: `specs/constitution.md`. Requirements: `specs/spec.md`. Design: `specs/plan.md`.
 
 Rules for executing this list:
@@ -179,7 +179,7 @@ Rules for executing this list:
 - [x] Run one live generation per framework with a real key (manual test cases, JUnit 5 Java, TestNG Java). Save the output to a scratch folder outside the repo, not to `specs/`.
 - [x] Open the generated Java files and confirm by reading that they follow C-11 to C-16, and that the TestNG output contains no JUnit imports.
 - [x] Walk through AC-01 to AC-17 and record pass/fail for each in a short checklist. Include AC-15: open both downloaded `.java` files and confirm the single package line. Recorded in the T006 notes below.
-- [ ] **Manual browser check (you):** click each download button, open the CSV and XLSX in Excel, and confirm the layout. Both need a real browser, so they are not checked off here.
+- [x] **Manual browser check (you):** click each download button, open the CSV and XLSX in Excel, and confirm the layout. Confirmed by the user: downloads and layout work as expected.
 - [x] Update `CLAUDE.md` if the folder layout changed during implementation (for example, `tests/`). Reviewed: `tests/` and `specs/` are already listed, and no other layout change was made. `README.md` was added (see T006 notes).
 
 **Verify:**
@@ -345,3 +345,20 @@ Revision 7:
 - T007 depends on T004.
 - T008 depends on T005 and T007.
 - T009 depends on T006, T007, and T008.
+
+## Feature Task Index (C-21)
+
+Feature `001-spring-rag-agent` (the `spring-backend/` RAG and agentic backend, plus its Streamlit HTTP integration) uses the `B-` prefix. Its IDs do not collide with the Streamlit tasks T001 to T009 above. The full task list, with file paths, dependencies, and the FR coverage matrix, is in [001-spring-rag-agent/tasks.md](001-spring-rag-agent/tasks.md). Requirement IDs refer to [001-spring-rag-agent/spec.md](001-spring-rag-agent/spec.md).
+
+| Phase | Task IDs | Requirement IDs |
+|-------|----------|-----------------|
+| Setup | B-001 to B-007 | FR-026, FR-033, C-29, C-31, C-32 |
+| Foundational | B-008 to B-016 | FR-012, FR-031, FR-032, FR-035 |
+| US1 Ingest (MVP) | B-017 to B-027 | FR-001 to FR-011, FR-034 |
+| US2 Search | B-028 to B-032 | FR-012 to FR-015 |
+| US3 Grounded chat | B-033 to B-042 | FR-016 to FR-020 |
+| US4 Playwright `@Tool` execution | B-043 to B-058 | FR-021 to FR-030 |
+| US5 Streamlit HTTP integration | B-059 to B-063 | FR-036 |
+| Polish | B-064 to B-070 | FR-032 to FR-035; SC-009 to SC-011 |
+
+Each change made under this feature maps to its B-ID in this index (C-21) and to the requirement IDs above. The B-IDs are checked off in `001-spring-rag-agent/tasks.md` only after their verification items pass (C-22).
