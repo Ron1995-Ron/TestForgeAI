@@ -25,19 +25,19 @@ import tools.jackson.databind.json.JsonMapper;
  * {@link com.testforge.backend.ingest.KnowledgeBaseGuard}, the real grounding template from {@code prompts/grounded-qa.st}, and the real
  * advisor factory from {@link RagConfig}. Only the chat model and the embedding model are fakes.
  */
-final class GroundedHarness {
+public final class GroundedHarness {
 
-    static final String Q = "what locks an account";
+    public static final String Q = "what locks an account";
 
     final Path dataDir;
     final FixedEmbeddingModel embeddings;
     final SimpleVectorStore store;
     final Ledger ledger;
     final FakeChatModel model;
-    final GroundedAnswerService service;
+    public final GroundedAnswerService service;
     final KnowledgeProperties knowledge;
 
-    GroundedHarness(Map<String, float[]> vectors, String... replies) {
+    public GroundedHarness(Map<String, float[]> vectors, String... replies) {
         this(vectors, true, replies);
     }
 
@@ -63,7 +63,7 @@ final class GroundedHarness {
                 new OpenRouterKeyStatus(keyConfigured), knowledge, JsonMapper.builder().build());
     }
 
-    void add(String text, String source, int position) {
+    public void add(String text, String source, int position) {
         store.add(List.of(new Document(UUID.randomUUID().toString(), text, Map.of(
                 "source", source,
                 "title", source,
@@ -72,7 +72,7 @@ final class GroundedHarness {
                 "tokenCount", 10))));
     }
 
-    static String reply(boolean answerable, String answer) {
+    public static String reply(boolean answerable, String answer) {
         return "{\"answerable\": " + answerable + ", \"answer\": \"" + answer + "\"}";
     }
 

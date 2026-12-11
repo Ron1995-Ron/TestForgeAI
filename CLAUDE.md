@@ -29,10 +29,12 @@ TestForgeAI/
 ├── app.py                  # Streamlit entry point: UI, sidebar, download buttons
 ├── services/
 │   ├── llm_client.py       # OpenRouter client wrapper (openai SDK)
-│   └── test_runner.py      # Runs generated Java via Maven, with timeout and results (Revision 7, T007)
+│   ├── test_runner.py      # Runs generated Java via Maven, with timeout and results (Revision 7, T007)
+│   └── backend_client.py   # HTTP client for spring-backend: ingest, search, chat; stdlib urllib, never reads the key (B-061, FR-036)
 ├── java_runner/
 │   └── pom.xml             # Maven template for the test runner (Playwright 1.47.0; JUnit 5 / TestNG profiles)
 ├── spring-backend/         # Primary RAG and agentic backend: Java 21, Spring Boot, Spring AI (C-28 to C-39)
+│   ├── README.md           # Run, test, and live-check commands; HTTP API; demo-use notice (D-4, C-35)
 │   ├── pom.xml             # Maven build; Spring Boot and Spring AI versions pinned (C-29)
 │   └── src/                # Gateway config, ingestion, retrieval, grounded answers, @Tool methods
 ├── prompts/
@@ -92,3 +94,18 @@ This project is built with GitHub Spec Kit. The documents in `specs/` are the so
 - Keep generated Java output self-contained: package declaration, imports, and class names derived from the feature name.
 - Keep the Page class and the Test class in separate `.java` files for export.
 - Java download UI: show individual download buttons for the Page `.java` and the Test `.java`, plus one `.zip` bundle button containing both files. The zip uses the same file names as the individual downloads.
+
+### Commands
+
+Streamlit app (repository root):
+
+- Start: `./run.sh` (checks `.venv/`, serves on `127.0.0.1:8501`). Or `.venv/bin/streamlit run app.py`.
+- Tests (offline, no key): `.venv/bin/python -m unittest discover -s tests -v`.
+
+Backend (`spring-backend/`, Java 21, Maven, Docker for Chroma):
+
+- Vector store: `docker run -d --name testforge-chroma -p 8000:8000 chromadb/chroma:1.5.10.dev326`.
+- Start the backend on `127.0.0.1:8090`: `mvn -B spring-boot:run`. Needs `OPENROUTER_API_KEY` in the environment or `.env`.
+- Offline tests (no key, no network, C-38): `mvn -B test`.
+- Live checks (opt-in, need Docker, Chromium, and a key): `TESTFORGE_LIVE=1 mvn -B test -Dtest=<LiveIT class>`. The class list is in `spring-backend/README.md`.
+- End-to-end: start Chroma, then the backend, then the Streamlit app. The "Knowledge and Agent" tab talks to the backend. Quickstart steps are in `specs/001-spring-rag-agent/quickstart.md`, and results are in `specs/001-spring-rag-agent/validation-results.md`.

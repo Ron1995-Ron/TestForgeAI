@@ -221,13 +221,15 @@
 
 **Purpose**: Security, the offline gate, and end-to-end validation.
 
-- [ ] B-064 [P] Write `spring-backend/src/test/java/com/testforge/backend/web/LogRedactionTest.java`: ingest and chat logs contain no document text, no embedding values, and no key. FR-034, FR-032. Citation: `data-model.md: Ledger file` (IDs, hashes, and labels only).
-- [ ] B-065 [P] Write `spring-backend/src/test/java/com/testforge/backend/config/BindAddressTest.java`: `server.address` resolves to 127.0.0.1 and the port is 8090. FR-033, C-37.
-- [ ] B-066 [P] Write `spring-backend/src/test/java/com/testforge/backend/config/SecretsScanTest.java`: no value of `OPENROUTER_API_KEY` appears in `spring-backend/` sources or resources, and `.env` is excluded in `.gitignore`. C-30, SC-009, FR-032.
-- [ ] B-067 Run the offline gate: `mvn -B test` in `spring-backend/` and `python -m unittest` at the repository root, with no network and no key. Record the results. FR-035, SC-011, C-38.
-- [ ] B-068 Run `specs/001-spring-rag-agent/quickstart.md` §4 to §8 end to end. Record timings (SC-001 ingest under 2 minutes for a 20-page PDF, SC-010 for Streamlit) and the outcomes in `specs/001-spring-rag-agent/validation-results.md`. The live checks are opt-in (C-38).
-- [ ] B-069 [P] Add the demo-use notice required by the C-35 exception (D-4) to `spring-backend/README.md` and to the `TestRunner` startup log: generated test code runs with the operator's OS privileges and unrestricted network and file access, and shared deployment is not permitted without a container sandbox. C-35.
-- [ ] B-070 [P] Document the backend run, test, and live-check commands in `CLAUDE.md` under Working Conventions, and note the `services/backend_client.py` module in the folder structure. Do not change any C rule text. Citations: none; documentation only.
+- [X] B-064 [P] Write `spring-backend/src/test/java/com/testforge/backend/web/LogRedactionTest.java`: ingest and chat logs contain no document text, no embedding values, and no key. FR-034, FR-032. Citation: `data-model.md: Ledger file` (IDs, hashes, and labels only).
+- [X] B-065 [P] Write `spring-backend/src/test/java/com/testforge/backend/config/BindAddressTest.java`: `server.address` resolves to 127.0.0.1 and the port is 8090. FR-033, C-37.
+- [X] B-066 [P] Write `spring-backend/src/test/java/com/testforge/backend/config/SecretsScanTest.java`: no value of `OPENROUTER_API_KEY` appears in `spring-backend/` sources or resources, and `.env` is excluded in `.gitignore`. C-30, SC-009, FR-032.
+- [X] B-067 Run the offline gate: `mvn -B test` in `spring-backend/` and `python -m unittest` at the repository root, with no network and no key. Record the results. FR-035, SC-011, C-38.
+- [X] B-068 Run `specs/001-spring-rag-agent/quickstart.md` §4 to §8 end to end. Record timings (SC-001 ingest under 2 minutes for a 20-page PDF, SC-010 for Streamlit) and the outcomes in `specs/001-spring-rag-agent/validation-results.md`. The live checks are opt-in (C-38).
+- [X] B-069 [P] Add the demo-use notice required by the C-35 exception (D-4) to `spring-backend/README.md` and to the `TestRunner` startup log: generated test code runs with the operator's OS privileges and unrestricted network and file access, and shared deployment is not permitted without a container sandbox. C-35.
+- [X] B-070 [P] Document the backend run, test, and live-check commands in `CLAUDE.md` under Working Conventions, and note the `services/backend_client.py` module in the folder structure. Do not change any C rule text. Citations: none; documentation only.
+
+**Phase 8 status (2026-12-11): complete.** Offline gate (B-067): with no key and no network (inside `unshare -rn`), `mvn -B -o test` in `spring-backend/` runs 151 tests with 0 failures, and `python -m unittest discover -s tests` runs 243 tests, OK. The new Java checks are `LogRedactionTest` (B-064), `BindAddressTest` (B-065), and `SecretsScanTest` (B-066). The demo-use notice is in `spring-backend/README.md` and is logged at TestRunner startup (B-069). `CLAUDE.md` has the run, test, and live-check commands and the `services/backend_client.py` entry (B-070). End-to-end (B-068): quickstart §4 to §8 ran against the live Chroma, backend, and OpenRouter stack. Results and timings are in `validation-results.md`, and raw outputs are in `evidence/phase8/`. Open items, recorded there: the no-match search returns hits above the 0.20 floor (deviation 1), and two live classes were not rerun in this pass (deviation 9).
 
 ---
 

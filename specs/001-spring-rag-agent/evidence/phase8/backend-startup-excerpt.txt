@@ -1,0 +1,4 @@
+2026-12-11T10:00:52.512Z  WARN 7468 --- [testforge-backend] [           main] com.testforge.backend.tools.TestRunner   : DEMO USE ONLY (D-4, C-35): generated test code runs with this operator's OS pri
+2026-12-11T10:00:52.572Z  INFO 7468 --- [testforge-backend] [           main] c.t.backend.config.EmbeddingModelConfig  : Embedding provider=openrouter model=openai/text-embedding-3-small dimensions=15
+2026-12-11T10:00:52.574Z  INFO 7468 --- [testforge-backend] [           main] c.t.backend.config.VectorStoreConfig     : Vector store: Chroma collection=testforge-knowledge
+2026-12-11T10:00:53.233Z  INFO 7468 --- [testforge-backend] [           main] c.t.backend.TestForgeBackendApplication  : Started TestForgeBackendApplication in 7.712 seconds (process running for 8.832

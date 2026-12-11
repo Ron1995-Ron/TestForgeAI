@@ -1,0 +1,30 @@
+ingest seconds: 0.76
+ingest: IngestResult(source='cart-spec.md', doc_type='QA_SPECIFICATION', piece_count=1, added=1, unchanged=0, removed=0, embedding_model='openai/text-embedding-3-small')
+search seconds: 0.66
+search hits: [('cart-spec.md', 0.308), ('spec-20-pages-dense.pdf', 0.238), ('spec-20-pages-dense.pdf', 0.238)]
+2026-12-11 10:03:01.789 WARNING streamlit.runtime.scriptrunner_utils.script_run_context: Thread 'MainThread': missing ScriptRunContext! This warning can be ignored when running in bare mode.
+answer initial exceptions: []
+answer seconds: 2.16
+answer exceptions: []
+answer errors: []
+answer info: ['Manual test cases appear here after you run Generate Test Suite.', 'Java Playwright automation appears here after you run Generate Test Suite.']
+answer markdown: ['Items stay in a guest cart for seven days.']
+answer dataframes (citation tables): 1
+2026-12-11 10:03:05.561 Thread 'MainThread': missing ScriptRunContext! This warning can be ignored when running in bare mode.
+abstain initial exceptions: []
+abstain seconds: 2.06
+abstain exceptions: []
+abstain errors: []
+abstain info: ['Manual test cases appear here after you run Generate Test Suite.', 'Java Playwright automation appears here after you run Generate Test Suite.', 'The knowledge base does not contain this information.']
+abstain markdown: []
+abstain dataframes (citation tables): 0
+backend stopped
+2026-12-11 10:03:08.778 Thread 'MainThread': missing ScriptRunContext! This warning can be ignored when running in bare mode.
+backend-down initial exceptions: []
+backend-down seconds: 0.05
+backend-down exceptions: []
+backend-down errors: ['The backend is not running or cannot be reached at 127.0.0.1:8090. Start it and try again.']
+backend-down info: ['Manual test cases appear here after you run Generate Test Suite.', 'Java Playwright automation appears here after you run Generate Test Suite.']
+backend-down markdown: []
+backend-down dataframes (citation tables): 0
+scripted sequence total seconds: 8.61

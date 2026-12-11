@@ -98,10 +98,16 @@ public class TestRunner {
     private final Map<String, String> parentEnv;
     private final Path workspaceParent;
 
+    /** D-4 and C-35: the demo-use exception. Logged once at startup, and in the README. */
+    static final String DEMO_USE_NOTICE = "DEMO USE ONLY (D-4, C-35): generated test code runs with this operator's OS "
+            + "privileges and unrestricted network and file access. Shared deployment is not permitted without a "
+            + "container sandbox.";
+
     @Autowired
     public TestRunner(RunnerProperties properties) {
         this(properties, pathToolchain(System.getenv()), builder -> builder.start(), System.getenv(),
                 Path.of(System.getProperty("java.io.tmpdir")));
+        log.warn(DEMO_USE_NOTICE);
     }
 
     TestRunner(RunnerProperties properties, Toolchain toolchain, ProcessStarter starter,
