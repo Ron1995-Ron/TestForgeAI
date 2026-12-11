@@ -52,7 +52,7 @@ class SearchServiceTest {
         embeddings = new DeterministicEmbeddingModel(1536);
         store = SimpleVectorStore.builder(embeddings).build();
         knowledge = new KnowledgeProperties(dataDir, 10_485_760L, 5, 20, 0.0,
-                Map.of("primary", PRIMARY, "fallback", FALLBACK));
+                Map.of("primary", PRIMARY, "fallback", FALLBACK), 0.15);
         ledger = new Ledger(knowledge, JsonMapper.builder().build());
         guard = new KnowledgeBaseGuard(ledger, new EmbeddingProperties("openrouter", "openai/text-embedding-3-small", 1536));
         search = new SearchService(store, guard, knowledge);

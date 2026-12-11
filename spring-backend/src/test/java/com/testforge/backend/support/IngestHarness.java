@@ -33,7 +33,7 @@ public final class IngestHarness {
         this.embeddings = model;
         this.store = SimpleVectorStore.builder(model).build();
         KnowledgeProperties knowledge = new KnowledgeProperties(
-                dataDir, 10_485_760L, 5, 20, 0.20, Map.of("primary", PRIMARY, "fallback", FALLBACK));
+                dataDir, 10_485_760L, 5, 20, 0.20, Map.of("primary", PRIMARY, "fallback", FALLBACK), 0.15);
         this.ledger = new Ledger(knowledge, JsonMapper.builder().build());
         this.service = new IngestionService(store, ledger, new KnowledgeBaseGuard(ledger, embedding), knowledge, embedding);
     }

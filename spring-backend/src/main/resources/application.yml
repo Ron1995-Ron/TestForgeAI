@@ -47,6 +47,7 @@ testforge:
     default-top-k: 5                        # FR-013
     max-top-k: 20                           # FR-013
     similarity-floor: 0.20                  # low absolute relevance floor, not an abstention threshold (plan.md "Abstention and relevance")
+    answer-margin: 0.15                     # citations kept within this distance of the best piece (plan.md "Abstention and relevance")
     profiles:
       primary:                              # C-32: openai/text-embedding-3-small
         target-tokens: 500
