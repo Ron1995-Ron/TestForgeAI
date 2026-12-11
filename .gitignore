@@ -2,3 +2,6 @@
 .env
 __pycache__/
 java_runner/target/
+
+.agents/
+skills-lock.json
