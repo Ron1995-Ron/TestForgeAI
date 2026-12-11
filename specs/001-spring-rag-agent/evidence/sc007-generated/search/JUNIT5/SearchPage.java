@@ -11,15 +11,15 @@ public class SearchPage {
         this.page = page;
     }
 
-    public Locator searchInput() {
+    private Locator searchInput() {
         return page.getByRole(AriaRole.SEARCHBOX, new Page.GetByRoleOptions().setName("Search term"));
     }
 
-    public Locator submitButton() {
+    private Locator searchButton() {
         return page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Search"));
     }
 
-    public Locator statusMessage() {
+    private Locator statusMessage() {
         return page.getByRole(AriaRole.STATUS);
     }
 
@@ -29,6 +29,10 @@ public class SearchPage {
 
     public void searchFor(String term) {
         searchInput().fill(term);
-        submitButton().click();
+        searchButton().click();
+    }
+
+    public Locator status() {
+        return statusMessage();
     }
 }

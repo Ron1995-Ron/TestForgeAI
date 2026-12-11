@@ -2,53 +2,43 @@ package com.testforge.automation;
 
 import com.microsoft.playwright.Browser;
 import com.microsoft.playwright.BrowserType;
-import com.microsoft.playwright.Page;
 import com.microsoft.playwright.Playwright;
-import com.microsoft.playwright.assertions.PlaywrightAssertions;
-import org.junit.jupiter.api.AfterAll;
+import com.microsoft.playwright.Page;
+import com.microsoft.playwright.junit.UsePlaywright;
 import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-public class LoginTest {
-    private static final String URL = "http://127.0.0.1:45513/login.html";
-    private static final String VALID_EMAIL = "qa.user@example.com";
-    private static final String VALID_PASSWORD = "ValidPass123!";
+import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 
-    private static Playwright playwright;
-    private static Browser browser;
+public class LoginTest {
+    private static final String VALID_EMAIL = "qa.user@example.com";
+    private static final String VALID_PASSWORD = "ValidPassw0rd!";
+
+    private Playwright playwright;
+    private Browser browser;
     private Page page;
     private LoginPage loginPage;
 
-    @BeforeAll
-    static void launchBrowser() {
+    @BeforeEach
+    void setUp() {
         playwright = Playwright.create();
-        browser = playwright.chromium().launch(new BrowserType.LaunchOptions().setHeadless(true));
+        browser = playwright.chromium().launch();
+        page = browser.newPage();
+        loginPage = new LoginPage(page);
+        page.navigate(System.getProperty("testforge.baseUrl"));
     }
 
-    @AfterAll
-    static void closeBrowser() {
+    @AfterEach
+    void tearDown() {
         browser.close();
         playwright.close();
     }
 
-    @BeforeEach
-    void createPage() {
-        page = browser.newPage();
-        loginPage = new LoginPage(page);
-        loginPage.navigate(URL);
-    }
-
-    @AfterEach
-    void closePage() {
-        page.close();
-    }
-
     @Test
-    void validAccountSignInShowsStatusMessage() {
+    void validAccountSignsInAndStatusMessageIsShown() {
         loginPage.signIn(VALID_EMAIL, VALID_PASSWORD);
-        PlaywrightAssertions.assertThat(loginPage.statusMessage()).isVisible();
-        PlaywrightAssertions.assertThat(loginPage.statusMessage()).not().isEmpty();
+        assertThat(loginPage.statusMessage()).isVisible();
+        assertThat(loginPage.statusMessage()).not().isEmpty();
     }
 }

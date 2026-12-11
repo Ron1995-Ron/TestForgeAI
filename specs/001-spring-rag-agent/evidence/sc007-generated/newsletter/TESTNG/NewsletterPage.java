@@ -6,27 +6,32 @@ import com.microsoft.playwright.options.AriaRole;
 
 public class NewsletterPage {
     private final Page page;
-    private final Locator emailInput;
-    private final Locator subscribeButton;
-    private final Locator statusMessage;
 
     public NewsletterPage(Page page) {
         this.page = page;
-        this.emailInput = page.getByRole(AriaRole.TEXTBOX, new Page.GetByRoleOptions().setName("Email"));
-        this.subscribeButton = page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Subscribe"));
-        this.statusMessage = page.getByRole(AriaRole.STATUS);
     }
 
-    public void navigate(String url) {
-        page.navigate(url);
+    // Textbox with accessible name "Email" (testid newsletter-email).
+    public Locator emailField() {
+        return page.getByLabel("Email");
+    }
+
+    // Button with accessible name "Subscribe" (testid submit-button).
+    public Locator subscribeButton() {
+        return page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Subscribe"));
+    }
+
+    // Status message region. Not listed by inspectDom as interactive; located by ARIA role status.
+    public Locator statusMessage() {
+        return page.getByRole(AriaRole.STATUS);
+    }
+
+    public void open(String address) {
+        page.navigate(address);
     }
 
     public void subscribe(String email) {
-        emailInput.fill(email);
-        subscribeButton.click();
-    }
-
-    public Locator statusMessage() {
-        return statusMessage;
+        emailField().fill(email);
+        subscribeButton().click();
     }
 }

@@ -10,16 +10,19 @@ import org.testng.annotations.BeforeClass;
 import org.testng.annotations.Test;
 
 public class NewsletterTest {
-    private static final String URL = "http://127.0.0.1:45513/newsletter.html";
+    private static final String SUBSCRIBER_EMAIL = "shopper@example.com";
 
     private Playwright playwright;
     private Browser browser;
     private Page page;
+    private NewsletterPage newsletter;
 
     @BeforeClass
     public void setUp() {
         playwright = Playwright.create();
         browser = playwright.chromium().launch(new BrowserType.LaunchOptions().setHeadless(true));
+        page = browser.newPage();
+        newsletter = new NewsletterPage(page);
     }
 
     @AfterClass
@@ -29,13 +32,10 @@ public class NewsletterTest {
     }
 
     @Test
-    public void subscribeShowsStatusMessage() {
-        page = browser.newPage();
-        NewsletterPage newsletter = new NewsletterPage(page);
-        newsletter.navigate(URL);
-        newsletter.subscribe("reader@example.com");
+    public void subscribingShowsStatusMessage() {
+        newsletter.open(System.getProperty("testforge.baseUrl"));
+        newsletter.subscribe(SUBSCRIBER_EMAIL);
         PlaywrightAssertions.assertThat(newsletter.statusMessage()).isVisible();
         PlaywrightAssertions.assertThat(newsletter.statusMessage()).not().isEmpty();
-        page.close();
     }
 }

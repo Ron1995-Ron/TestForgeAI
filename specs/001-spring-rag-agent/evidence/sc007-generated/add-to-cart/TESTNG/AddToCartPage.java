@@ -6,30 +6,28 @@ import com.microsoft.playwright.options.AriaRole;
 
 public class AddToCartPage {
     private final Page page;
-    private final Locator quantityInput;
-    private final Locator addToCartButton;
-    private final Locator statusMessage;
 
     public AddToCartPage(Page page) {
         this.page = page;
-        this.quantityInput = page.getByLabel("Quantity");
-        this.addToCartButton = page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Add to cart"));
-        this.statusMessage = page.getByRole(AriaRole.STATUS);
     }
 
-    public void open(String url) {
-        page.navigate(url);
+    public Locator quantityInput() {
+        return page.getByLabel("Quantity");
     }
 
-    public void setQuantity(int quantity) {
-        quantityInput.fill(String.valueOf(quantity));
-    }
-
-    public void clickAddToCart() {
-        addToCartButton.click();
+    public Locator addToCartButton() {
+        return page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Add to cart"));
     }
 
     public Locator statusMessage() {
-        return statusMessage;
+        return page.getByRole(AriaRole.STATUS);
+    }
+
+    public void setQuantity(String quantity) {
+        quantityInput().fill(quantity);
+    }
+
+    public void addToCart() {
+        addToCartButton().click();
     }
 }

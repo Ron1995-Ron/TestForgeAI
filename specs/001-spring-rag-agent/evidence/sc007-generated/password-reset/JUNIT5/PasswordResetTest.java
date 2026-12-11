@@ -1,16 +1,18 @@
 package com.testforge.automation;
 
+import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
+
 import com.microsoft.playwright.Browser;
-import com.microsoft.playwright.BrowserType;
-import com.microsoft.playwright.Playwright;
 import com.microsoft.playwright.Page;
-import com.microsoft.playwright.assertions.PlaywrightAssertions;
+import com.microsoft.playwright.Playwright;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 public class PasswordResetTest {
-    private static final String URL = "http://127.0.0.1:45513/password-reset.html";
+
+    private static final String REGISTERED_EMAIL = "user@example.com";
+
     private Playwright playwright;
     private Browser browser;
     private Page page;
@@ -19,10 +21,10 @@ public class PasswordResetTest {
     @BeforeEach
     void setUp() {
         playwright = Playwright.create();
-        browser = playwright.chromium().launch(new BrowserType.LaunchOptions().setHeadless(true));
+        browser = playwright.chromium().launch();
         page = browser.newPage();
+        page.navigate(System.getProperty("testforge.baseUrl"));
         resetPage = new PasswordResetPage(page);
-        resetPage.open(URL);
     }
 
     @AfterEach
@@ -33,8 +35,9 @@ public class PasswordResetTest {
 
     @Test
     void requestingResetShowsStatusMessage() {
-        resetPage.requestReset("user@example.com");
-        PlaywrightAssertions.assertThat(resetPage.statusMessage()).isVisible();
-        PlaywrightAssertions.assertThat(resetPage.statusMessage()).not().isEmpty();
+        resetPage.requestReset(REGISTERED_EMAIL);
+
+        assertThat(resetPage.statusMessage()).isVisible();
+        assertThat(resetPage.statusMessage()).not().isEmpty();
     }
 }

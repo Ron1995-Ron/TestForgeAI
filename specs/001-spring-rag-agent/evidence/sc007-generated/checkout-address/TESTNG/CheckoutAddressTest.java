@@ -1,7 +1,7 @@
 package com.testforge.automation;
 
 import com.microsoft.playwright.Browser;
-import com.microsoft.playwright.BrowserType;
+import com.microsoft.playwright.BrowserContext;
 import com.microsoft.playwright.Playwright;
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.assertions.PlaywrightAssertions;
@@ -10,33 +10,37 @@ import org.testng.annotations.BeforeClass;
 import org.testng.annotations.Test;
 
 public class CheckoutAddressTest {
-    private static final String URL = "http://127.0.0.1:45513/checkout-address.html";
+    private static final String STREET = "1 Main Street";
+    private static final String CITY = "Springfield";
+    private static final String POSTAL_CODE = "12345";
 
     private Playwright playwright;
     private Browser browser;
+    private BrowserContext context;
     private Page page;
-    private CheckoutAddressPage checkoutPage;
 
     @BeforeClass
     public void setUp() {
         playwright = Playwright.create();
-        browser = playwright.chromium().launch(new BrowserType.LaunchOptions().setHeadless(true));
-        page = browser.newPage();
-        checkoutPage = new CheckoutAddressPage(page);
+        browser = playwright.chromium().launch();
+        context = browser.newContext();
+        page = context.newPage();
+        page.navigate(System.getProperty("testforge.baseUrl"));
     }
 
     @AfterClass
     public void tearDown() {
+        if (context != null) context.close();
         if (browser != null) browser.close();
         if (playwright != null) playwright.close();
     }
 
     @Test
-    public void enteringShippingAddressShowsStatusMessage() {
-        checkoutPage.open(URL);
-        checkoutPage.enterShippingAddress("1 Main Street", "Springfield", "12345");
-        checkoutPage.submit();
-        PlaywrightAssertions.assertThat(checkoutPage.statusMessage()).isVisible();
-        PlaywrightAssertions.assertThat(checkoutPage.statusMessage()).not().isEmpty();
+    public void shippingAddressShowsStatusMessage() {
+        CheckoutAddressPage checkout = new CheckoutAddressPage(page);
+        checkout.enterShippingAddress(STREET, CITY, POSTAL_CODE);
+        checkout.submit();
+        PlaywrightAssertions.assertThat(checkout.status()).isVisible();
+        PlaywrightAssertions.assertThat(checkout.status()).not().isEmpty();
     }
 }

@@ -10,7 +10,10 @@ import org.testng.annotations.BeforeClass;
 import org.testng.annotations.Test;
 
 public class SignupTest {
-    private static final String URL = "http://127.0.0.1:45513/signup.html";
+    private static final String FULL_NAME = "Test User";
+    private static final String EMAIL = "test.user@example.com";
+    private static final String PASSWORD = "Str0ngPassword!2024";
+
     private Playwright playwright;
     private Browser browser;
     private Page page;
@@ -21,21 +24,25 @@ public class SignupTest {
         playwright = Playwright.create();
         browser = playwright.chromium().launch(new BrowserType.LaunchOptions().setHeadless(true));
         page = browser.newPage();
+        page.navigate(System.getProperty("testforge.baseUrl"));
         signupPage = new SignupPage(page);
     }
 
-    @AfterClass(alwaysRun = true)
+    @AfterClass
     public void tearDown() {
-        if (browser != null) browser.close();
-        if (playwright != null) playwright.close();
+        if (browser != null) {
+            browser.close();
+        }
+        if (playwright != null) {
+            playwright.close();
+        }
     }
 
     @Test
     public void submittingSignupFormShowsStatusMessage() {
-        signupPage.navigate(URL);
-        signupPage.fillForm("Jane Doe", "jane.doe@example.com", "CorrectHorse42!");
+        signupPage.fillForm(FULL_NAME, EMAIL, PASSWORD);
         signupPage.submit();
-        PlaywrightAssertions.assertThat(signupPage.getStatusMessage()).isVisible();
-        PlaywrightAssertions.assertThat(signupPage.getStatusMessage()).not().isEmpty();
+        PlaywrightAssertions.assertThat(signupPage.statusMessage()).isVisible();
+        PlaywrightAssertions.assertThat(signupPage.statusMessage()).not().isEmpty();
     }
 }

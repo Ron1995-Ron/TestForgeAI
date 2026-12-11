@@ -63,6 +63,9 @@ class AgentTestGenerationLiveIT {
     private static final Path REPORT = Path.of("target", "live-evidence", "agent-test-generation.json");
     private static final Path GENERATED = Path.of("target", "live-evidence", "generated");
     private static final JsonMapper JSON = JsonMapper.builder().build();
+    /** A host, IP address, port, or scheme written into a source. Prompt rule 8 forbids all of them. */
+    private static final java.util.regex.Pattern LITERAL_ADDRESS = java.util.regex.Pattern.compile(
+            "https?://|\\b127\\.0\\.0\\.1\\b|\\blocalhost\\b|:\\d{4,5}\\b");
 
     /** One benchmark page: file name under golden/pages/, the feature name, and the request wording. */
     record Page(String file, String feature, String request) {
@@ -95,7 +98,8 @@ class AgentTestGenerationLiveIT {
 
     /** One page's outcome, reduced to what the report needs. Generated sources are written to disk, not kept here. */
     record Item(String page, String framework, int status, String errorCode, String outcome, String reason,
-            int testCases, List<String> toolOutcomes, boolean sourcesPresent, long durationMs) {
+            int testCases, List<String> toolOutcomes, boolean sourcesPresent, boolean readsBaseUrl,
+            boolean literalAddress, long durationMs) {
 
         boolean ranToCompletion() {
             return status == 200 && ("PASSED".equals(outcome) || "FAILED".equals(outcome));
@@ -126,6 +130,10 @@ class AgentTestGenerationLiveIT {
             if (item.status() == 200) {
                 assertThat(item.sourcesPresent()).as("sources for %s", item.page()).isTrue();
                 assertThat(item.toolOutcomes()).as("inspectDom for %s", item.page()).contains("OK");
+                assertThat(item.readsBaseUrl())
+                        .as("Test reads testforge.baseUrl for %s", item.page()).isTrue();
+                assertThat(item.literalAddress())
+                        .as("no literal address in sources for %s", item.page()).isFalse();
                 assertThat(item.outcome()).as("run outcome for %s", item.page()).isIn(RUN_OUTCOMES);
                 if (item.ranToCompletion()) {
                     assertThat(item.testCases()).as("test cases for %s", item.page()).isPositive();
@@ -164,6 +172,8 @@ class AgentTestGenerationLiveIT {
         List<String> toolOutcomes = new ArrayList<>();
         int testCases = 0;
         boolean sourcesPresent = false;
+        boolean readsBaseUrl = false;
+        boolean literalAddress = false;
         if (status == 200) {
             JsonNode run = json.path("testRun");
             outcome = run.path("outcome").asString(null);
@@ -177,11 +187,15 @@ class AgentTestGenerationLiveIT {
             sourcesPresent = !tests.path("pageSource").asString("").isBlank()
                     && !tests.path("testSource").asString("").isBlank();
             if (sourcesPresent) {
+                String pageSource = tests.path("pageSource").asString();
+                String testSource = tests.path("testSource").asString();
+                readsBaseUrl = testSource.contains("System.getProperty(\"testforge.baseUrl\")");
+                literalAddress = LITERAL_ADDRESS.matcher(pageSource + testSource).find();
                 writeGenerated(page, framework, tests);
             }
         }
         return new Item(page.file(), framework, status, errorCode, outcome, reason, testCases, toolOutcomes,
-                sourcesPresent, durationMs);
+                sourcesPresent, readsBaseUrl, literalAddress, durationMs);
     }
 
     private static void writeGenerated(Page page, String framework, JsonNode tests) throws IOException {

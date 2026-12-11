@@ -7,36 +7,41 @@ import com.microsoft.playwright.options.AriaRole;
 public class CheckoutAddressPage {
     private final Page page;
 
-    private final Locator street;
-    private final Locator city;
-    private final Locator postalCode;
-    private final Locator continueButton;
-    private final Locator statusMessage;
-
     public CheckoutAddressPage(Page page) {
         this.page = page;
-        this.street = page.getByLabel("Street");
-        this.city = page.getByLabel("City");
-        this.postalCode = page.getByLabel("Postal code");
-        this.continueButton = page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Continue"));
-        this.statusMessage = page.getByRole(AriaRole.STATUS);
     }
 
-    public void open(String url) {
-        page.navigate(url);
+    private Locator street() {
+        return page.getByLabel("Street");
     }
 
-    public void enterShippingAddress(String streetValue, String cityValue, String postalValue) {
-        street.fill(streetValue);
-        city.fill(cityValue);
-        postalCode.fill(postalValue);
+    private Locator city() {
+        return page.getByLabel("City");
+    }
+
+    private Locator postalCode() {
+        return page.getByLabel("Postal code");
+    }
+
+    private Locator continueButton() {
+        return page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Continue"));
+    }
+
+    private Locator statusMessage() {
+        return page.getByRole(AriaRole.STATUS);
+    }
+
+    public void enterShippingAddress(String street, String city, String postalCode) {
+        street().fill(street);
+        city().fill(city);
+        postalCode().fill(postalCode);
     }
 
     public void submit() {
-        continueButton.click();
+        continueButton().click();
     }
 
-    public Locator statusMessage() {
-        return statusMessage;
+    public Locator status() {
+        return statusMessage();
     }
 }

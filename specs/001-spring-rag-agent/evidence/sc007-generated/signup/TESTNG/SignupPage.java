@@ -6,36 +6,38 @@ import com.microsoft.playwright.options.AriaRole;
 
 public class SignupPage {
     private final Page page;
-    private final Locator fullName;
-    private final Locator email;
-    private final Locator password;
-    private final Locator submit;
-    private final Locator statusMessage;
 
     public SignupPage(Page page) {
         this.page = page;
-        this.fullName = page.getByLabel("Full name");
-        this.email = page.getByLabel("Email");
-        this.password = page.getByLabel("Password");
-        this.submit = page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Create account"));
-        this.statusMessage = page.getByRole(AriaRole.STATUS);
     }
 
-    public void navigate(String url) {
-        page.navigate(url);
+    public Locator nameInput() {
+        return page.getByLabel("Full name");
     }
 
-    public void fillForm(String name, String emailAddress, String pass) {
-        fullName.fill(name);
-        email.fill(emailAddress);
-        password.fill(pass);
+    public Locator emailInput() {
+        return page.getByLabel("Email");
+    }
+
+    public Locator passwordInput() {
+        return page.getByLabel("Password");
+    }
+
+    public Locator createAccountButton() {
+        return page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Create account"));
+    }
+
+    public Locator statusMessage() {
+        return page.getByRole(AriaRole.STATUS);
+    }
+
+    public void fillForm(String fullName, String email, String password) {
+        nameInput().fill(fullName);
+        emailInput().fill(email);
+        passwordInput().fill(password);
     }
 
     public void submit() {
-        submit.click();
-    }
-
-    public Locator getStatusMessage() {
-        return statusMessage;
+        createAccountButton().click();
     }
 }

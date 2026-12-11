@@ -11,23 +11,33 @@ public class FeedbackPage {
         this.page = page;
     }
 
+    private Locator ratingInput() {
+        return page.getByLabel("Rating");
+    }
+
+    private Locator commentInput() {
+        return page.getByLabel("Comment");
+    }
+
+    private Locator submitButton() {
+        return page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Submit feedback"));
+    }
+
+    private Locator statusMessage() {
+        return page.getByRole(AriaRole.STATUS);
+    }
+
     public void open(String url) {
         page.navigate(url);
     }
 
-    public void enterRating(String rating) {
-        page.getByLabel("Rating").fill(rating);
+    public void submitFeedback(String rating, String comment) {
+        ratingInput().fill(rating);
+        commentInput().fill(comment);
+        submitButton().click();
     }
 
-    public void enterComment(String comment) {
-        page.getByLabel("Comment").fill(comment);
-    }
-
-    public void submit() {
-        page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Submit feedback")).click();
-    }
-
-    public Locator statusMessage() {
-        return page.getByRole(AriaRole.STATUS);
+    public Locator status() {
+        return statusMessage();
     }
 }

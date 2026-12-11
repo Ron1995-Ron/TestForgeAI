@@ -10,7 +10,10 @@ import org.testng.annotations.BeforeClass;
 import org.testng.annotations.Test;
 
 public class ContactTest {
-    private static final String URL = "http://127.0.0.1:45513/contact.html";
+
+    private static final String NAME = "Test User";
+    private static final String EMAIL = "test.user@example.com";
+    private static final String MESSAGE = "This is an automated test message.";
 
     private Playwright playwright;
     private Browser browser;
@@ -23,21 +26,24 @@ public class ContactTest {
         browser = playwright.chromium().launch(new BrowserType.LaunchOptions().setHeadless(true));
         page = browser.newPage();
         contactPage = new ContactPage(page);
-    }
-
-    @AfterClass
-    public void tearDown() {
-        if (browser != null) browser.close();
-        if (playwright != null) playwright.close();
+        contactPage.open(System.getProperty("testforge.baseUrl"));
     }
 
     @Test
     public void sendingContactFormShowsStatusMessage() {
-        contactPage.navigate(URL);
-        contactPage.fillForm("Jane Tester", "jane.tester@example.com", "Hello, this is a test message.");
+        contactPage.fillForm(NAME, EMAIL, MESSAGE);
         contactPage.submit();
+        PlaywrightAssertions.assertThat(contactPage.getStatusMessage()).isVisible();
+        PlaywrightAssertions.assertThat(contactPage.getStatusMessage()).not().isEmpty();
+    }
 
-        PlaywrightAssertions.assertThat(contactPage.statusMessage()).isVisible();
-        PlaywrightAssertions.assertThat(contactPage.statusMessage()).not().isEmpty();
+    @AfterClass(alwaysRun = true)
+    public void tearDown() {
+        if (browser != null) {
+            browser.close();
+        }
+        if (playwright != null) {
+            playwright.close();
+        }
     }
 }
