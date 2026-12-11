@@ -36,6 +36,7 @@ API_KEY_PLACEHOLDER = "your_key_here"  # value shipped in .env.example
 
 # Curated candidates from spec FR-1.2 (Revision 2), in dropdown order.
 CURATED_PRESET_MODELS: tuple[str, ...] = (
+    "anthropic/claude-haiku-5.5",
     "anthropic/claude-sonnet-5.5",
     "anthropic/claude-opus-5.5",
     "google/gemini-4-neon",
@@ -52,7 +53,11 @@ CURATED_PRESET_MODELS: tuple[str, ...] = (
 # Only anthropic/claude-sonnet-5.5 succeeded. The other three returned HTTP 404
 # "Model blocked by guardrail ... set by your organization". They are kept in
 # CURATED_PRESET_MODELS and can be re-added if the guardrail changes.
+# Verified 2026-12-11 for anthropic/claude-haiku-5.5: it is in the catalogue with
+# "response_format" in supported_parameters, and a one-token request returned
+# finish_reason "stop". It is first, so it is the default selection.
 DEFAULT_MODELS: tuple[str, ...] = (
+    "anthropic/claude-haiku-5.5",
     "anthropic/claude-sonnet-5.5",
 )
 

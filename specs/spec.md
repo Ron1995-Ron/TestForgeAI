@@ -140,11 +140,12 @@ Each criterion can be checked by hand or by an automated test. The task that ver
 ## 6. Resolved Decisions (Revision 2)
 
 1. **Preset model list — resolved.** Curated presets, in dropdown order. All are subject to live verification in T002:
-   1. `anthropic/claude-sonnet-5.5`
-   2. `anthropic/claude-opus-5.5`
-   3. `google/gemini-4-neon`
-   4. `deepseek/deepseek-v4.1-flash`
-   5. `nvidia/nemotron-3-ultra:free`
+   1. `anthropic/claude-haiku-5.5` (default; first in the dropdown)
+   2. `anthropic/claude-sonnet-5.5`
+   3. `anthropic/claude-opus-5.5`
+   4. `google/gemini-4-neon`
+   5. `deepseek/deepseek-v4.1-flash`
+   6. `nvidia/nemotron-3-ultra:free`
 
    T002 queries `GET /api/v1/models` and keeps only slugs that appear in the catalogue. A missing slug is dropped and reported in the T002 notes. It is not replaced with a guess. The custom model ID field stays available for any other model.
 
