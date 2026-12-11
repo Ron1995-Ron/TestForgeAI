@@ -1,0 +1,9 @@
+url: http://127.0.0.1:41543/login.html
+host: 127.0.0.1
+allowedBy: LOOPBACK
+blockedRequests: 0
+truncated: false
+
+- textbox "Email" label="Email" testid="email-input"
+- textbox "Password" label="Password" testid="password-input"
+- button "Sign in" testid="submit-button"

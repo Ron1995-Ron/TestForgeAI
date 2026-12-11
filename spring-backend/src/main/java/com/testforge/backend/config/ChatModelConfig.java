@@ -19,7 +19,7 @@ import org.springframework.core.env.Environment;
 @Configuration(proxyBeanMethods = false)
 public class ChatModelConfig {
 
-    /** The one chat client for grounded answers. Constructed nowhere else (C-29). */
+    /** The one chat client for grounded answers and the agent. Constructed nowhere else (C-29). */
     @Bean
     ChatClient groundedChatClient(ChatModel chatModel) {
         return ChatClient.builder(chatModel).build();

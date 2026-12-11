@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <title>Search products</title>
+  </head>
+  <body>
+    <main>
+      <h1>Search products</h1>
+      <form id="main-form">
+      <div>
+        <label for="search-input">Search term</label>
+        <input id="search-input" name="search-input" type="search" data-testid="search-input">
+      </div>
+        <button type="submit" data-testid="submit-button">Search</button>
+      </form>
+      <p id="status" role="status"></p>
+    </main>
+    <script>
+      document.getElementById('main-form').addEventListener('submit', function (event) {
+        event.preventDefault();
+        document.getElementById('status').textContent = 'Saved';
+      });
+    </script>
+  </body>
+</html>

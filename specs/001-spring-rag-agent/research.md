@@ -165,7 +165,7 @@ implementation because they depend on runtime behavior that a jar listing cannot
   the route check is required.
 - **Allowlist defaults**: `localhost` and `127.0.0.1` always; hosts in `testforge.allowlist.hosts` in
   `application.yml` (empty by default).
-- **Verify in spike**: that `Page.accessibility().snapshot()` is available on 1.47.0 (it is used for the
+- **Spike S6 result (2026-12-11): FAIL. The fallback below is used.** `com.microsoft.playwright.Page` in `playwright-1.47.0.jar` has no `accessibility()` method, and no `Locator.ariaSnapshot()` either (checked with `javap`). The summary is therefore built by a `page.evaluate` walk over roles, accessible names, labels, and test IDs. Original check: that `Page.accessibility().snapshot()` is available on 1.47.0 (it was to be used for the
   summary); if not, fall back to a `page.evaluate` walk over roles and labels.
 
 ## R-11 Test execution (`runGeneratedTest`), ported from the Python runner

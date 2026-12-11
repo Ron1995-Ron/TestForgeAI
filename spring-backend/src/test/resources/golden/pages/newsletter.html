@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <title>Newsletter</title>
+  </head>
+  <body>
+    <main>
+      <h1>Subscribe to the newsletter</h1>
+      <form id="main-form">
+      <div>
+        <label for="newsletter-email">Email</label>
+        <input id="newsletter-email" name="newsletter-email" type="email" data-testid="newsletter-email">
+      </div>
+        <button type="submit" data-testid="submit-button">Subscribe</button>
+      </form>
+      <p id="status" role="status"></p>
+    </main>
+    <script>
+      document.getElementById('main-form').addEventListener('submit', function (event) {
+        event.preventDefault();
+        document.getElementById('status').textContent = 'Saved';
+      });
+    </script>
+  </body>
+</html>

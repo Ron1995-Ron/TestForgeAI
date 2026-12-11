@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <title>Sign in</title>
+  </head>
+  <body>
+    <main>
+      <h1>Sign in</h1>
+      <form id="main-form">
+      <div>
+        <label for="email-input">Email</label>
+        <input id="email-input" name="email-input" type="email" data-testid="email-input">
+      </div>
+      <div>
+        <label for="password-input">Password</label>
+        <input id="password-input" name="password-input" type="password" data-testid="password-input">
+      </div>
+        <button type="submit" data-testid="submit-button">Sign in</button>
+      </form>
+      <p id="status" role="status"></p>
+    </main>
+    <script>
+      document.getElementById('main-form').addEventListener('submit', function (event) {
+        event.preventDefault();
+        document.getElementById('status').textContent = 'Saved';
+      });
+    </script>
+  </body>
+</html>

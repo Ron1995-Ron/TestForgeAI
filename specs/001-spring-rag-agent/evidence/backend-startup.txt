@@ -1,0 +1,4 @@
+INFO 29881 --- [testforge-backend] [           main] c.t.backend.config.EmbeddingModelConfig  : Embedding provider=openrouter model=openai/text-embedding-3-small dimensions=1536 chunkProfile=primary
+INFO 29881 --- [testforge-backend] [           main] o.s.boot.tomcat.TomcatWebServer          : Tomcat started on port 8090 (http) with context path '/'
+INFO 29881 --- [testforge-backend] [           main] c.t.backend.TestForgeBackendApplication  : Started TestForgeBackendApplication in 6.063 seconds (process running for 6.788)
+{"nanosecond heartbeat":1796979469623552702}

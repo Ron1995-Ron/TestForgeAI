@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <title>Edit profile</title>
+  </head>
+  <body>
+    <main>
+      <h1>Edit profile</h1>
+      <form id="main-form">
+      <div>
+        <label for="display-name">Display name</label>
+        <input id="display-name" name="display-name" type="text" data-testid="display-name">
+      </div>
+      <div>
+        <label for="bio">Bio</label>
+        <textarea id="bio" name="bio" data-testid="bio"></textarea>
+      </div>
+        <button type="submit" data-testid="submit-button">Save changes</button>
+      </form>
+      <p id="status" role="status"></p>
+    </main>
+    <script>
+      document.getElementById('main-form').addEventListener('submit', function (event) {
+        event.preventDefault();
+        document.getElementById('status').textContent = 'Saved';
+      });
+    </script>
+  </body>
+</html>

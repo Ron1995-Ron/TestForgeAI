@@ -269,6 +269,10 @@ components:
         output: { type: string, maxLength: 200000 }
         durationMs: { type: integer, minimum: 0 }
         workspaceRemoved: { type: boolean }
+        reason:
+          type: string
+          maxLength: 500
+          description: Optional. A short fixed-form explanation of the outcome, for example the failed-test count for FAILED. Null for PASSED. Never contains secrets or provider text.
     ErrorResponse:
       type: object
       required: [code, message]

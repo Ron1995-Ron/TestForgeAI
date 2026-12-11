@@ -1,0 +1,3 @@
+Playwright 1.47.0 driver: browsers.json revision chromium 1134 = Chromium 129.0.6668.29
+Installed: ~/.cache/ms-playwright/chromium-1134 (INSTALLATION_COMPLETE present)
+chrome --version: Chromium 129.0.6668.29 
