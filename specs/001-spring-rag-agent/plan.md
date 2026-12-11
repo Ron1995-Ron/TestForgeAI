@@ -354,6 +354,20 @@ Divergences and choices made while building US4. Each one is a choice inside the
 - **Generated test data (resolved 2026-12-11).** The first prompt change made the model read `testforge.username` and `testforge.password`, which the runner never sets, so the login run failed. Rule 7 now says the runner sets no other property and no environment variable, and test data goes in constants inside the Test class. The rerun has no other property reads.
 - **Chroma exposure.** The quickstart `docker run -p 8000:8000` publishes Chroma on all interfaces, which is Docker's default. C-37 binds the backend to loopback, but it does not cover Chroma. Use `-p 127.0.0.1:8000:8000` for a local run.
 
+## Implementation notes (Phase 7, 2026-12-11)
+
+Choices made while building US5 (Streamlit integration). Each one sits inside the spec.
+
+- **Third tab, not a sidebar.** The backend panel is a third tab, "Knowledge and Agent", next to the two existing tabs. It has its own state keys (`backend_*`, with `_BACKEND_KEYS` for results). It does not reuse `target_url`, so the Java run's target stays separate.
+- **The upload is passed as a file.** `ingest_document` accepts bytes or a binary file object and reads it. The panel passes the Streamlit upload directly. The boundary check (B-060) forbids method calls on non-Streamlit objects inside panel functions, so the panel cannot call `getvalue()` itself.
+- **Client-side guards only shape the UI.** A blank search, a blank question, a missing target URL, or a missing feature name shows a warning and sends nothing. The backend still enforces its own rules, and its errors come back as fixed messages.
+- **One alert per failure.** Each section keeps one value in session state: a typed result or a `BackendFailure`. HOST_NOT_ALLOWED also shows the allowed hosts. Other codes show their fixed `ERROR_MESSAGES` text. Unreachable, timeout, and bad-response cases use `TRANSPORT_MESSAGES`. Raw server text never reaches the page (C-24).
+- **Framework labels map to enum codes.** The radio shows "JUnit 5" and "TestNG", and `BACKEND_FRAMEWORK_CODES` maps them to JUNIT5 and TESTNG for the request.
+- **Client timeouts.** Ingest and search use 60 s. Chat uses 130 s, because the backend deadline is 120 s.
+- **Import allow-list extended.** The C-20 constitution test in `tests/test_app.py` now allows `services.backend_client` next to the llm_client, test_runner, and exporter modules. This is the only change to an existing test.
+- **No new dependency, no environment access.** `backend_client` is built on `urllib.request`. It imports neither `os` nor `dotenv`, and it never reads the environment (C-30). The AST check in `test_backend_client.py` looks at code identifiers only, because the KEY_MISSING message names the variable.
+- **Verification without a browser.** AppTest runs the real app script. Live checks used the backend on 127.0.0.1:8090 and a Chroma container started for the session and removed afterwards.
+
 ## Post-Design Constitution Re-check
 
 Re-check after Phase 1 artifacts:

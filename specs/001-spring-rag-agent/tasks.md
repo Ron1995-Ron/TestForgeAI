@@ -202,16 +202,18 @@
 
 ### Tests for User Story 5
 
-- [ ] B-059 [P] [US5] Write `tests/test_backend_client.py` (unittest, mocked HTTP, no network): 200 responses map to typed results; each `ErrorResponse.code` maps to a friendly message; a timeout produces an alert value and no exception reaches the UI. FR-036, C-24, C-38. Citation: `contracts/backend-api.yaml: ErrorResponse.code`.
-- [ ] B-060 [P] [US5] Write `tests/test_app_boundary.py`: `app.py` imports neither `openai` nor any module that calls OpenRouter, and it calls only `services/backend_client.py` for backend work. C-03, FR-036.
+- [X] B-059 [P] [US5] Write `tests/test_backend_client.py` (unittest, mocked HTTP, no network): 200 responses map to typed results; each `ErrorResponse.code` maps to a friendly message; a timeout produces an alert value and no exception reaches the UI. FR-036, C-24, C-38. Citation: `contracts/backend-api.yaml: ErrorResponse.code`.
+- [X] B-060 [P] [US5] Write `tests/test_app_boundary.py`: `app.py` imports neither `openai` nor any module that calls OpenRouter, and it calls only `services/backend_client.py` for backend work. C-03, FR-036.
 
 ### Implementation for User Story 5
 
-- [ ] B-061 [P] [US5] Create `services/backend_client.py` with `ingest_document`, `search`, and `chat` functions built on the standard library (`urllib.request`, so no new dependency). Use timeouts (130 s for chat). Map error codes to fixed messages. The module never reads `OPENROUTER_API_KEY` (C-30). FR-036. Citation: `contracts/backend-api.yaml` (all paths and `ErrorResponse`).
-- [ ] B-062 [US5] Add a backend panel to `app.py` with three sections (ingest uploader, search box with top-K, and ask or generate-test mode). It calls only `services/backend_client.py` and stores results in `st.session_state` (C-04). It contains no prompt strings and no OpenRouter calls (C-03). FR-036. Citations: `contracts/backend-api.yaml: IngestResponse`, `contracts/backend-api.yaml: SearchResponse`, `contracts/backend-api.yaml: ChatResponse`.
-- [ ] B-063 [US5] Show backend failures in `app.py` with `st.error` and the safe message: backend unreachable, `HOST_NOT_ALLOWED` with the allowed hosts, `KB_MODEL_MISMATCH`, 503 and 504. The rest of the app keeps running (C-24). FR-036.
+- [X] B-061 [P] [US5] Create `services/backend_client.py` with `ingest_document`, `search`, and `chat` functions built on the standard library (`urllib.request`, so no new dependency). Use timeouts (130 s for chat). Map error codes to fixed messages. The module never reads `OPENROUTER_API_KEY` (C-30). FR-036. Citation: `contracts/backend-api.yaml` (all paths and `ErrorResponse`).
+- [X] B-062 [US5] Add a backend panel to `app.py` with three sections (ingest uploader, search box with top-K, and ask or generate-test mode). It calls only `services/backend_client.py` and stores results in `st.session_state` (C-04). It contains no prompt strings and no OpenRouter calls (C-03). FR-036. Citations: `contracts/backend-api.yaml: IngestResponse`, `contracts/backend-api.yaml: SearchResponse`, `contracts/backend-api.yaml: ChatResponse`.
+- [X] B-063 [US5] Show backend failures in `app.py` with `st.error` and the safe message: backend unreachable, `HOST_NOT_ALLOWED` with the allowed hosts, `KB_MODEL_MISMATCH`, 503 and 504. The rest of the app keeps running (C-24). FR-036.
 
 **Checkpoint**: US5 is complete when quickstart §8 passes, including the backend-down case.
+
+**Phase 7 status (2026-12-11): complete.** Offline: `.venv/bin/python -m unittest discover -s tests` runs 243 tests, all passing. This includes `test_backend_client.py` (B-059, 16 tests, mocked HTTP), `test_app_boundary.py` (B-060, 5 checks), and `test_app_backend_panel.py` (8 AppTest checks of the panel with patched client functions: generation output, a failed run, HOST_NOT_ALLOWED with allowed hosts, unreachable backend, grounded answer, abstention, and blank input). Live, quickstart §8 against spring-backend on 127.0.0.1:8090 with Chroma: the ingest of `cart-spec.md` returned counts (piece count 1, added 1). A search returned one hit with score 0.308. The grounded question returned "Items stay in a guest cart for seven days." with one citation row. The unanswerable question showed the abstention text. With the backend stopped, the page showed the unreachable alert and kept running. No browser click-through was done: Python Playwright is not a dependency, so the UI was driven with AppTest. Not exercised live: the UI generate path against the real model (covered offline), and the KB_MODEL_MISMATCH and 503/504 displays (covered by the generic failure path and `test_backend_client.py`). Implementation notes are in plan.md "Implementation notes (Phase 7)".
 
 ---
 

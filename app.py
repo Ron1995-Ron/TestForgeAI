@@ -1,12 +1,13 @@
 """TestForge AI: Streamlit entry point.
 
 Covers: FR-1.1 to FR-1.7, FR-2.4, FR-2.5, FR-3.2 to FR-3.4, FR-4.1 to FR-4.6,
-FR-5.1 to FR-5.8, FR-5.10, FR-5.11. Constitution C-02 to C-04, C-27.
+FR-5.1 to FR-5.8, FR-5.10, FR-5.11, FR-036. Constitution C-02 to C-04, C-24, C-27, C-28.
 
 This file handles UI widgets and st.session_state only. It holds no prompt text and
 makes no OpenRouter calls. It imports services/ and utils/ and nothing else from the
 project. It starts no process: running generated Java goes through
-services.test_runner.run_generated_suite (C-27).
+services.test_runner.run_generated_suite (C-27). The backend panel reaches spring-backend
+only through services.backend_client (B-060).
 """
 
 from __future__ import annotations
@@ -26,6 +27,15 @@ from services.llm_client import (
     load_api_key,
     resolve_model,
     validate_java_package,
+)
+from services.backend_client import (
+    BACKEND_URL,
+    BackendFailure,
+    ChatResult,
+    SearchResult,
+    chat,
+    ingest_document,
+    search,
 )
 from services.test_runner import RunStatus, run_generated_suite, validate_target_url
 from utils.exporter import (
@@ -73,6 +83,15 @@ _RESULT_KEYS: dict[str, object] = {
     "run_target_url": "",
 }
 
+# Backend panel (FR-036). The UI shows friendly framework names; the API takes the enum codes.
+BACKEND_FRAMEWORK_CODES: dict[str, str] = {"JUnit 5": "JUNIT5", "TestNG": "TESTNG"}
+DOC_TYPES: tuple[str, ...] = (
+    "QA_SPECIFICATION", "ACCEPTANCE_CRITERIA", "API_DOCUMENTATION", "PAGE_OBJECT_REFERENCE", "OTHER",
+)
+BACKEND_MODES: tuple[str, ...] = ("Ask a question", "Generate and run tests")
+# Each section keeps one value: a typed result, a BackendFailure, or None before the first action.
+_BACKEND_KEYS: dict[str, object] = {"backend_ingest": None, "backend_search": None, "backend_chat": None}
+
 
 # --------------------------------------------------------------------------- #
 # Session state
@@ -89,7 +108,18 @@ def _init_state() -> None:
         "framework": FRAMEWORKS[0],
         "java_package": JAVA_PACKAGE_DEFAULT,
         "target_url": "",
+        "backend_source_name": "",
+        "backend_doc_type": "OTHER",
+        "backend_query": "",
+        "backend_k": 5,
+        "backend_mode": BACKEND_MODES[0],
+        "backend_message": "",
+        "backend_target_url": "",
+        "backend_framework": FRAMEWORKS[0],
+        "backend_feature_name": "",
+        "backend_java_package": JAVA_PACKAGE_DEFAULT,
         **_RESULT_KEYS,
+        **_BACKEND_KEYS,
     }
     for key, value in defaults.items():
         st.session_state.setdefault(key, value)
@@ -472,6 +502,197 @@ def _render_java_tab() -> None:
     )
 
 
+# --------------------------------------------------------------------------- #
+# Backend panel: knowledge base, search, and agent (FR-036, B-062, B-063).
+# Functions here reach spring-backend only through services/backend_client.py, never call
+# the LLM client, and never touch the API key (C-03, C-28, C-30, B-060). Each failure is an
+# st.error alert and the rest of the page keeps running (C-24).
+# --------------------------------------------------------------------------- #
+
+
+def _backend_failure_view(failure: BackendFailure) -> None:
+    st.error(failure.message)
+    if failure.code == "HOST_NOT_ALLOWED" and failure.allowed_hosts:
+        st.caption(f"Allowed hosts: {', '.join(failure.allowed_hosts)}")
+
+
+def _run_backend_ingest(upload) -> None:
+    with st.spinner("Ingesting document..."):
+        st.session_state.backend_ingest = ingest_document(
+            upload.name, upload,
+            source_name=st.session_state.backend_source_name or None,
+            doc_type=st.session_state.backend_doc_type,
+        )
+
+
+def _render_backend_ingest_result(outcome: object) -> None:
+    if isinstance(outcome, BackendFailure):
+        _backend_failure_view(outcome)
+    elif outcome is not None:
+        st.success(f"Ingested {outcome.source}.")
+        st.dataframe([{
+            "Pieces": outcome.piece_count, "Added": outcome.added, "Unchanged": outcome.unchanged,
+            "Removed": outcome.removed, "Doc type": outcome.doc_type,
+            "Embedding model": outcome.embedding_model,
+        }], hide_index=True)
+
+
+def _render_backend_ingest() -> None:
+    st.subheader("1. Add a document")
+    upload = st.file_uploader("Document (Markdown, plain text, or PDF)",
+                              type=["md", "txt", "pdf"], key="backend_upload")
+    st.text_input("Source name (optional)", key="backend_source_name")
+    st.selectbox("Document type", options=list(DOC_TYPES), key="backend_doc_type")
+    if st.button("Ingest document", disabled=upload is None, key="backend_ingest_button"):
+        _run_backend_ingest(upload)
+    _render_backend_ingest_result(st.session_state.backend_ingest)
+
+
+def _run_backend_search() -> None:
+    with st.spinner("Searching..."):
+        st.session_state.backend_search = search(
+            st.session_state.backend_query, k=st.session_state.backend_k)
+
+
+def _render_backend_hits(outcome: SearchResult) -> None:
+    if not outcome.hits:
+        st.info("No stored passage matched this query closely enough.")
+        return
+    st.dataframe([{
+        "Source": hit.source, "Title": hit.title, "Position": hit.position,
+        "Score": hit.score, "Passage": hit.text,
+    } for hit in outcome.hits], hide_index=True)
+
+
+def _render_backend_search() -> None:
+    st.subheader("2. Search the knowledge base")
+    st.text_input("Search query", key="backend_query")
+    st.number_input("Top K (1 to 20)", min_value=1, max_value=20, step=1, key="backend_k")
+    if st.button("Search", key="backend_search_button"):
+        if st.session_state.backend_query:
+            _run_backend_search()
+        else:
+            st.warning("Enter a search query first.")
+    outcome = st.session_state.backend_search
+    if isinstance(outcome, BackendFailure):
+        _backend_failure_view(outcome)
+    elif outcome is not None:
+        _render_backend_hits(outcome)
+
+
+def _backend_chat_problem(generating: bool) -> str | None:
+    """Why the agent request cannot be sent yet, or None when it may be sent."""
+    if not st.session_state.backend_message:
+        return "Enter a question or requirement first."
+    if generating and not st.session_state.backend_target_url:
+        return "Enter the target URL to generate and run tests."
+    if generating and not st.session_state.backend_feature_name:
+        return "Enter a feature name to generate tests."
+    return None
+
+
+def _run_backend_chat(generating: bool) -> None:
+    message = st.session_state.backend_message
+    if generating:
+        with st.spinner("Generating and running tests. This can take up to two minutes..."):
+            st.session_state.backend_chat = chat(
+                message, mode="TEST_GENERATION",
+                target_url=st.session_state.backend_target_url,
+                framework=BACKEND_FRAMEWORK_CODES[st.session_state.backend_framework],
+                feature_name=st.session_state.backend_feature_name,
+                java_package=st.session_state.backend_java_package,
+            )
+    else:
+        with st.spinner("Searching the knowledge base and answering..."):
+            st.session_state.backend_chat = chat(message, mode="ANSWER")
+
+
+def _render_backend_answer(outcome: ChatResult) -> None:
+    if outcome.abstained:
+        st.info(outcome.answer)
+    else:
+        st.markdown(outcome.answer)
+    if outcome.sources:
+        with st.expander(f"Sources ({len(outcome.sources)})", expanded=True):
+            st.dataframe([{
+                "Source": cite.source, "Title": cite.title,
+                "Position": cite.position, "Piece": cite.piece_id,
+            } for cite in outcome.sources], hide_index=True)
+
+
+def _render_backend_generated(outcome: ChatResult) -> None:
+    if outcome.answer:
+        st.markdown(outcome.answer)
+    run = outcome.run
+    if run is not None:
+        if run.outcome == "PASSED":
+            st.success("PASSED: every generated test passed.")
+        else:
+            st.error(run.outcome if run.reason is None else f"{run.outcome}: {run.reason}")
+        if run.tests:
+            st.dataframe([{
+                "Class": test.class_name, "Test": test.name,
+                "Result": test.status, "Message": test.message,
+            } for test in run.tests], hide_index=True)
+    suite = outcome.generated
+    if suite is None:
+        st.info("The agent did not return a test suite.")
+    else:
+        st.caption(f"Feature: {suite.feature_name} · Framework: {suite.framework} · "
+                   f"Package: {suite.java_package}")
+        st.code(suite.page_source, language="java")
+        st.code(suite.test_source, language="java")
+    if run is not None:
+        with st.expander("Full console log"):
+            st.code(run.output or "(no output)", language="text")
+    if outcome.tool_calls:
+        with st.expander("Agent steps"):
+            st.dataframe([{
+                "Tool": call.tool, "Arguments": call.arguments_summary, "Outcome": call.outcome,
+            } for call in outcome.tool_calls], hide_index=True)
+
+
+def _render_backend_agent() -> None:
+    st.subheader("3. Ask a question or generate tests")
+    mode = st.radio("Mode", options=list(BACKEND_MODES), key="backend_mode", horizontal=True)
+    generating = mode == BACKEND_MODES[1]
+    if generating:
+        st.text_area("User story or feature requirement", key="backend_message", height=120)
+        st.text_input("Target URL (must be on the backend allowlist)", key="backend_target_url",
+                      placeholder="https://your-app.example.com/login")
+        st.radio("Java test framework", options=list(FRAMEWORKS), key="backend_framework",
+                 horizontal=True)
+        st.text_input("Feature name", key="backend_feature_name")
+        st.text_input("Java package", key="backend_java_package")
+        button_label = "Generate and run tests"
+    else:
+        st.text_area("Question", key="backend_message", height=100)
+        button_label = "Ask"
+    if st.button(button_label, key="backend_chat_button"):
+        problem = _backend_chat_problem(generating)
+        if problem is None:
+            _run_backend_chat(generating)
+        else:
+            st.warning(problem)
+
+    outcome = st.session_state.backend_chat
+    if isinstance(outcome, BackendFailure):
+        _backend_failure_view(outcome)
+    elif outcome is not None and outcome.mode == "TEST_GENERATION":
+        _render_backend_generated(outcome)
+    elif outcome is not None:
+        _render_backend_answer(outcome)
+
+
+def _render_backend_panel() -> None:
+    st.caption(f"Talks to spring-backend at {BACKEND_URL}. Start the backend before you use this tab.")
+    _render_backend_ingest()
+    st.divider()
+    _render_backend_search()
+    st.divider()
+    _render_backend_agent()
+
+
 def main() -> None:
     st.set_page_config(page_title="TestForge AI", layout="wide")
     _init_state()
@@ -494,11 +715,14 @@ def main() -> None:
         st.error(problem)
 
     st.divider()
-    manual_tab, java_tab = st.tabs(["Manual Test Cases", "Java Playwright POM"])
+    manual_tab, java_tab, backend_tab = st.tabs(
+        ["Manual Test Cases", "Java Playwright POM", "Knowledge and Agent"])
     with manual_tab:
         _render_manual_tab()
     with java_tab:
         _render_java_tab()
+    with backend_tab:
+        _render_backend_panel()
 
 
 main()

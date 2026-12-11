@@ -65,8 +65,9 @@ class AppConstitutionTests(unittest.TestCase):
                    if name.split(".")[0] in {"services", "utils", "prompts", "app"}}
         self.assertTrue(project)
         for name in project:
-            self.assertIn(name, {"services.llm_client", "services.test_runner", "utils.exporter"},
-                          name)
+            # services.backend_client is the only route to spring-backend (FR-036, B-060).
+            self.assertIn(name, {"services.llm_client", "services.test_runner", "services.backend_client",
+                                 "utils.exporter"}, name)
 
     def test_test_runner_import_is_public_api_only(self):  # C-27, plan §4.5
         public = {"RunStatus", "RunResult", "run_generated_suite", "validate_target_url"}
