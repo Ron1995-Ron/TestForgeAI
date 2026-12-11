@@ -1,0 +1,11 @@
+# Local Chroma server for development and manual verification (research R-04, quickstart step 2).
+# Image tag is pinned in pom.xml property chroma.image; keep this file in sync.
+services:
+  chroma:
+    image: chromadb/chroma:1.5.10.dev326
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - chroma-data:/data
+volumes:
+  chroma-data:

@@ -1,0 +1,68 @@
+# spring-backend configuration (plan.md, "Configuration (contract)").
+# Secrets come from the environment or an uncommitted .env (C-30). Never put a key here.
+server:
+  address: 127.0.0.1          # C-37: loopback only
+  port: 8090
+
+spring:
+  application:
+    name: testforge-backend
+  servlet:
+    multipart:
+      max-file-size: 11MB     # slightly above the 10 MB document limit (FR-010); the service enforces 10 MB exactly
+      max-request-size: 11MB
+  ai:
+    model:
+      embedding: openai       # switched to "transformers" by the fallback profile (D-3)
+    openai:
+      base-url: https://openrouter.ai/api/v1
+      api-key: ${OPENROUTER_API_KEY:}
+      chat:
+        options:
+          model: anthropic/claude-haiku-5.5   # C-29: the only chat model; one property
+        timeout: 60s
+      embedding:
+        model: ${testforge.embedding.model}
+        options:
+          dimensions: ${testforge.embedding.expected-dimensions}
+        timeout: 60s
+    vectorstore:
+      chroma:
+        client:
+          host: http://localhost
+          port: 8000
+        collection-name: testforge-knowledge
+        initialize-schema: true
+    retry:
+      max-attempts: 2         # capped retries for chat use (spring-ai skill, golden rule 7)
+
+testforge:
+  embedding:
+    provider: openrouter                    # openrouter | onnx (fallback, explicit only)
+    model: openai/text-embedding-3-small    # C-31: separate from the chat model
+    expected-dimensions: 1536               # FR-012 guard value; must equal the model's output size
+  knowledge:
+    data-dir: ./data                        # ledger.json lives here (R-07)
+    max-document-bytes: 10485760            # 10 MB (FR-010)
+    default-top-k: 5                        # FR-013
+    max-top-k: 20                           # FR-013
+    similarity-threshold: 0.55              # validate with spike S1 before relying on it (R-04)
+    profiles:
+      primary:                              # C-32: openai/text-embedding-3-small
+        target-tokens: 500
+        overlap-tokens: 100
+        min-chunk-tokens: 400
+        max-chunk-tokens: 600
+      fallback:                             # C-32 Revision 9 / D-3: all-MiniLM-L6-v2 (256-token limit)
+        target-tokens: 200
+        overlap-tokens: 40
+        min-chunk-tokens: 150
+        max-chunk-tokens: 250
+  allowlist:
+    hosts: []                               # loopback (localhost, 127.0.0.1) is always allowed (FR-022)
+  agent:
+    max-tool-calls: 10                      # FR-029
+    max-dom-bytes: 32768                    # FR-023
+  runner:
+    timeout: 120s                           # FR-027
+    max-output-chars: 200000                # FR-028

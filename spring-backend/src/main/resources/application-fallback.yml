@@ -1,0 +1,12 @@
+# Fallback embedding profile (decision D-3). Activate with: spring.profiles.active=fallback
+# and build with: mvn -Pfallback. Uses local ONNX all-MiniLM-L6-v2 (384 dimensions).
+spring:
+  ai:
+    model:
+      embedding: transformers
+
+testforge:
+  embedding:
+    provider: onnx
+    model: sentence-transformers/all-minilm-l6-v2
+    expected-dimensions: 384
