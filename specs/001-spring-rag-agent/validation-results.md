@@ -129,8 +129,8 @@ Run by `evidence/phase8/s8-streamlit.txt`: AppTest drives the real `app.py` butt
 8. **§8 is AppTest, not a browser, and SC-010 is a proxy.** AppTest cannot drive the file uploader, so the ingest used
    the same `backend_client` path that `app.py` calls with the uploaded file. No browser click-through was done, and
    Python Playwright is not a dependency. The 8.6 s is a scripted sequence, not a timing of a first-time user.
-9. **Two live classes not rerun.** `AgentTestGenerationLiveIT` and `InspectDomLiveIT` were not rerun in this pass. Both
-   last passed on the current prompt (`7112d02`). The only later change in `main` code is the TestRunner startup log line.
+9. **Two live classes not rerun (closed).** `AgentTestGenerationLiveIT` and `InspectDomLiveIT` were not rerun in this
+   pass. Both are now rerun on 2026-12-11 with a live key, and both pass. See §5.
 
 ## 4. Cleanup
 
@@ -139,3 +139,35 @@ Run by `evidence/phase8/s8-streamlit.txt`: AppTest drives the real `app.py` butt
 - The dev ledger from earlier work was moved to `spring-backend/target/phase8-prior-ledger.json` before the run, so §4
   starts from an empty knowledge base. Nothing was deleted.
 - Testcontainers containers from the opt-in classes were removed by their own lifecycle.
+
+## 5. Live reruns and runner timing (2026-12-11, closes deviation 9 and T009)
+
+Run with `TESTFORGE_LIVE=1` and `OPENROUTER_API_KEY` from `.env`, one class at a time, from `spring-backend/`. The
+long-running `chroma` container from §2 (`spring-backend-chroma-1`, port 8000) was running during the runs and was not
+stopped.
+
+| Class | Command | Result | Evidence |
+|-------|---------|--------|----------|
+| `InspectDomLiveIT` (B-048) | `TESTFORGE_LIVE=1 mvn -B test -Dtest=InspectDomLiveIT` | 1 run, 0 failures, 0 errors, 0 skipped. BUILD SUCCESS. Wall 12 s (Maven, including Spring context start) | `target/live-evidence/inspect-dom-login.txt`: loopback URL, `allowedBy: LOOPBACK`, `blockedRequests: 0`, three labelled controls |
+| `AgentTestGenerationLiveIT` (B-049, SC-007) | `TESTFORGE_LIVE=1 mvn -B test -Dtest=AgentTestGenerationLiveIT` | 1 run, 0 failures, 0 errors, 0 skipped. BUILD SUCCESS. Test body 242.9 s | `target/live-evidence/agent-test-generation.json` |
+
+**SC-007 (AgentTestGenerationLiveIT)**: 10 of 10 pages ran to completion with outcome PASSED (rate 1.0, target 0.80).
+All 10 responses were HTTP 200 with no error code. Five pages were JUnit 5 and five were TestNG. Every page had only
+`OK` tool outcomes (two or three per page), 1 or 2 test cases, a present source pair, `testforge.baseUrl` read, and no
+literal address. Per-page durations were 18.8 s to 33.3 s.
+
+**Runner startup timing (T009, `services/test_runner.run_generated_suite`)**: the generated `Login` JUnit 5 suite from
+the §4 run was run against `golden/pages/login.html`, served on `127.0.0.1:8765`. The script is kept outside the repo
+in `/tmp/coldrun/time_run.py`.
+
+| Run | Maven local repository | Status | Wall clock | First output line | Tests |
+|-----|------------------------|--------|------------|-------------------|-------|
+| Cold | Empty `/tmp/coldrun/m2-cold`, set with `MAVEN_OPTS` | PASSED | 22.3 s | 2.3 s | 1 of 1 PASS |
+| Warm | Same repository, now populated | PASSED | 8.3 s | 2.0 s | 1 of 1 PASS |
+
+- The cold run used an empty repository in `/tmp` through `MAVEN_OPTS`. `~/.m2` was not cleared. The cold run
+  populated 52 jars (177 MB). `~/.m2` still holds 786 jars.
+- Both runs are well inside the 120-second limit (`RUN_TIMEOUT_SECONDS`), so the limit stays as approved.
+- The cold run's Maven download time is included in the 22.3 s.
+- The fixture was a copy of `golden/pages/login.html` on port 8765. Earlier runs used port 8092. The port does not affect
+  the timing.
