@@ -71,6 +71,11 @@ public class Ledger {
         return Optional.ofNullable(state.sources().get(sourceKey));
     }
 
+    /** Total number of piece IDs the ledger records across all sources. */
+    public synchronized int pieceCount() {
+        return state.sources().values().stream().mapToInt(record -> record.pieceIds().size()).sum();
+    }
+
     /**
      * Records one source and, if no header exists yet, the knowledge-base header. Called only after
      * the vector store has accepted the new pieces and removed the stale ones (R-07).

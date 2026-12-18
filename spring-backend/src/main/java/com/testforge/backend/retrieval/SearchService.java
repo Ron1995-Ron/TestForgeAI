@@ -6,6 +6,7 @@ import com.testforge.backend.error.ErrorCode;
 import com.testforge.backend.ingest.KnowledgeBaseGuard;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.ai.document.Document;
@@ -96,7 +97,50 @@ public class SearchService {
                 .sorted(Comparator.comparingDouble(SearchResult::score).reversed())
                 .toList();
         log.info("search k={} results={}", k, results.size());
+        if (log.isDebugEnabled()) {
+            traceScores(query, k, results);
+        }
         return new SearchResponse(query, k, results);
+    }
+
+    /**
+     * Debug-only score trace (enable with {@code logging.level.com.testforge.backend.retrieval=DEBUG}).
+     *
+     * <p>Logs raw cosine scores and piece IDs, never query or piece text (FR-034). When nothing passed the
+     * floor, a second query without the floor shows the best raw candidates. That separates "the store is
+     * empty" (zero candidates) from "candidates exist but scored below the floor" (scores listed).
+     */
+    private void traceScores(String query, int k, List<SearchResult> results) {
+        for (int i = 0; i < results.size(); i++) {
+            SearchResult hit = results.get(i);
+            log.debug("search hit rank={} pieceId={} score={}", i + 1, hit.pieceId(), formatScore(hit.score()));
+        }
+        if (!results.isEmpty()) {
+            return;
+        }
+        try {
+            List<SearchResult> candidates = vectorStore.similaritySearch(SearchRequest.builder()
+                            .query(query)
+                            .topK(k)
+                            .similarityThresholdAll()
+                            .build())
+                    .stream()
+                    .map(SearchService::toResult)
+                    .sorted(Comparator.comparingDouble(SearchResult::score).reversed())
+                    .toList();
+            log.debug("search below floor: floor={} rawCandidates={}", knowledge.similarityFloor(), candidates.size());
+            for (int i = 0; i < candidates.size(); i++) {
+                SearchResult candidate = candidates.get(i);
+                log.debug("search candidate rank={} pieceId={} score={}",
+                        i + 1, candidate.pieceId(), formatScore(candidate.score()));
+            }
+        } catch (RuntimeException e) {
+            log.debug("search trace skipped errorType={}", e.getClass().getSimpleName());
+        }
+    }
+
+    private static String formatScore(double score) {
+        return String.format(Locale.ROOT, "%.4f", score);
     }
 
     private static SearchResult toResult(Document document) {

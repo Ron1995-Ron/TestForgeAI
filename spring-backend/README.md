@@ -30,11 +30,33 @@ The key is read at startup and is never logged, returned in an error response, o
 From the repository root:
 
 ```bash
-docker run -d --name testforge-chroma -p 8000:8000 chromadb/chroma:1.5.10.dev326
+docker run -d --name testforge-chroma -p 8000:8000 -v testforge-chroma-data:/data chromadb/chroma:1.5.10.dev326
 curl -s http://localhost:8000/api/v2/heartbeat
 ```
 
 The tag matches `chroma.image` in `pom.xml`.
+
+### Chroma storage (keep the volume)
+
+The image writes its vectors to `/data` (`persist_path` in the image's `/config.yaml`). The `-v testforge-chroma-data:/data`
+option keeps them in a named Docker volume, so they survive `docker rm` and container recreation.
+
+Without the volume, the vectors live only inside the container. If that container is removed, the vectors are gone,
+but `spring-backend/data/ledger.json` still lists the pieces. Ingest then treats those pieces as unchanged and does not
+write them again, so searches return nothing and nothing is reported as an error.
+
+To guard against this, the backend compares the ledger's piece total with the Chroma collection's count at startup
+(`KnowledgeBaseReconciler`). If Chroma holds fewer pieces than the ledger records, it logs a WARN such as:
+
+```text
+knowledge base mismatch: ledger lists 8 pieces but Chroma collection testforge-knowledge holds 0; 8 are missing ...
+```
+
+If you see that warning, either restore the Chroma volume, or move `data/ledger.json` aside and re-ingest the
+sources. Do not delete the ledger without first moving it aside.
+
+To recreate a container that already exists without a volume, remove it and start it again with the command above.
+Re-ingest the sources afterwards.
 
 ## Run the backend
 
