@@ -33,7 +33,7 @@ Gate for slice 1 (structure): the splitter and identity tests pass.
 From the repository root:
 
 ```bash
-docker run -d --name testforge-chroma -p 8000:8000 chromadb/chroma:<pinned-tag>
+docker run -d --name testforge-chroma -p 8000:8000 -v testforge-chroma-data:/data chromadb/chroma:<pinned-tag>
 ```
 
 The image tag is pinned in `spring-backend/pom.xml` at implementation time (research R-04).

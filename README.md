@@ -65,7 +65,7 @@ The backend is optional. The first two tabs work without it. Start these in orde
 
 ```bash
 # 1. Vector store (once per machine; the tag matches spring-backend/pom.xml)
-docker run -d --name testforge-chroma -p 8000:8000 chromadb/chroma:1.5.10.dev326
+docker run -d --name testforge-chroma -p 8000:8000 -v testforge-chroma-data:/data chromadb/chroma:1.5.10.dev326
 
 # 2. Backend on 127.0.0.1:8090 (reads OPENROUTER_API_KEY from the environment or ../.env)
 cd spring-backend

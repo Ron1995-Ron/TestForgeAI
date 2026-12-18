@@ -104,7 +104,7 @@ Streamlit app (repository root):
 
 Backend (`spring-backend/`, Java 21, Maven, Docker for Chroma):
 
-- Vector store: `docker run -d --name testforge-chroma -p 8000:8000 chromadb/chroma:1.5.10.dev326`.
+- Vector store: `docker run -d --name testforge-chroma -p 8000:8000 -v testforge-chroma-data:/data chromadb/chroma:1.5.10.dev326`.
 - Start the backend on `127.0.0.1:8090`: `mvn -B spring-boot:run`. Needs `OPENROUTER_API_KEY` in the environment or `.env`.
 - Offline tests (no key, no network, C-38): `mvn -B test`.
 - Live checks (opt-in, need Docker, Chromium, and a key): `TESTFORGE_LIVE=1 mvn -B test -Dtest=<LiveIT class>`. The class list is in `spring-backend/README.md`.
